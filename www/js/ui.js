@@ -1,7 +1,7 @@
 // 화면 그리기와 입력 처리. 게임 규칙은 game.js에 있고 여기서는 보여 주기만 한다.
 import { getVolume, setMood, setVolume } from "./audio.js";
 import { INJURY_PENALTY } from "./battle.js";
-import { DB } from "./data.js";
+import { DB, ensureLateData } from "./data.js";
 import { eventView } from "./events.js";
 import { Game } from "./game.js";
 import { bonusFor, equipmentBonus, gearGimmick, itemGrade, itemName, sellableView, stockView } from "./market.js";
@@ -1491,6 +1491,15 @@ function downloadRecords() {
   render();
 }
 
+/** 외전의 사건이 필요한 일(강호행을 시작하거나 이어 하기)은 그 자료를 다 받은 뒤에 한다 */
+function whenLate(fn) {
+  if (DB.lateReady) return fn();
+  document.body.classList.add("waiting");
+  return ensureLateData()
+    .then(fn, () => { app().insertAdjacentHTML("afterbegin", `<p class="boot-message" role="alert">이야기 자료를 다 받지 못했습니다. 인터넷 연결을 확인한 뒤 다시 눌러 주세요.</p>`); })
+    .finally(() => document.body.classList.remove("waiting"));
+}
+
 const actions = {
   open: (el) => { openModal(el.dataset.modal); },
   "close-modal": closeModal,
@@ -1524,7 +1533,7 @@ const actions = {
   "shop-back": () => { ui.screen = ui.shopFrom || "title"; render(); window.scrollTo(0, 0); },
   "shop-tab": (el) => { ui.shopTab = el.dataset.tab; render(); window.scrollTo(0, 0); },
   title: () => { ui.screen = "title"; render(); },
-  start: () => {
+  start: () => whenLate(() => {
     closeModalQuietly();
     saveSetup();
     game.start(ui.origin, [...ui.traits], [...ui.legacy], ui.person, ui.difficulty);
@@ -1533,9 +1542,9 @@ const actions = {
     render();
     // 처음 하는 사람에게는 입문서를 먼저 보여 준다
     if (storage.get("wuxia-show-guide") !== "off") openModal("help-modal");
-  },
+  }),
   "confirm-start": () => { openModal("confirm-start-modal"); },
-  continue: () => { game.continueFromSave(); render(); },
+  continue: () => whenLate(() => { game.continueFromSave(); render(); }),
   "upgrade-use": (el) => { setUpgradeUse(el.dataset.key, Number(el.dataset.level)); render(); },
   "buy-upgrade": (el) => { buyUpgrade(el.dataset.key); render(); },
   "buy-content": (el) => { buyContent(el.dataset.key); render(); },

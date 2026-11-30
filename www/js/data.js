@@ -5,10 +5,35 @@ const FILES = ["skills", "enemies", "market", "traits", "sects", "flavor", "fort
   "chapters", "realms", "endings", "balance", "karma", "companions", "difficulty", "events_chains", "events_story", "events_random", "events_sect", "events_jianghu",
   "events_action", "events_deep", "events_side", "events_manor", "art"];
 
-/** read(파일이름)은 해당 JSON 내용을 돌려주는 비동기 함수 */
-export async function loadData(read) {
-  const results = await Promise.all(FILES.map((name) => read(name)));
-  FILES.forEach((name, i) => { DB[name] = results[i]; });
+// 늦게 받아도 되는 파일과, 받기 전에 그 자리에 둘 빈 모양. 외전의 사건은 외전을 고르거나 강호록을 열 때만 쓴다
+const LATE = { events_side: () => ({ story: {}, random: {} }) };
+
+/** read(파일이름)은 해당 JSON 내용을 돌려주는 비동기 함수. defer에 적은 파일은 빈 모양으로 두고 나중에 loadLate로 받는다 */
+export async function loadData(read, { defer = [] } = {}) {
+  const names = FILES.filter((name) => !defer.includes(name));
+  const results = await Promise.all(names.map((name) => read(name)));
+  names.forEach((name, i) => { DB[name] = results[i]; });
+  for (const name of defer) DB[name] = LATE[name]();
+  DB.lateReady = !defer.length;
+  buildDB();
+}
+
+let lateLoad = null;
+/** 미뤄 둔 파일을 받아 자료를 다시 엮는다. 이미 받았으면 바로 끝난다 */
+export function loadLate(read) {
+  if (DB.lateReady) return Promise.resolve();
+  lateLoad ||= Promise.all(Object.keys(LATE).map((name) => read(name)))
+    .then((results) => {
+      Object.keys(LATE).forEach((name, i) => { DB[name] = results[i]; });
+      buildDB();
+      DB.lateReady = true;
+    })
+    .catch((error) => { lateLoad = null; throw error; });
+  return lateLoad;
+}
+
+/** 읽어 둔 파일로 사건 목록과 숨은 특성을 엮는다. 몇 번을 다시 엮어도 결과가 같다 */
+function buildDB() {
   // 외전의 줄거리와 외전에서만 만나는 사건
   DB.storyEvents = { ...DB.events_story, ...DB.events_side.story };
   for (const event of Object.values(DB.events_side.random)) if (!event.requires?.origin) event.side = true;
@@ -77,10 +102,16 @@ export async function loadData(read) {
   }
 }
 
-export function loadDataInBrowser() {
-  return loadData(async (name) => {
-    const response = await fetch(`data/${name}.json`);
-    if (!response.ok) throw new Error(`데이터를 읽지 못했습니다: ${name}`);
-    return response.json();
-  });
+async function fetchData(name) {
+  const response = await fetch(`data/${name}.json`);
+  if (!response.ok) throw new Error(`데이터를 읽지 못했습니다: ${name}`);
+  return response.json();
 }
+
+/** 브라우저에서는 외전의 사건을 미뤄 두고 첫 화면부터 띄운다 */
+export function loadDataInBrowser() {
+  return loadData(fetchData, { defer: Object.keys(LATE) });
+}
+
+/** 외전의 사건이 필요할 때 부른다. 첫 화면을 그린 뒤 미리 받아 두므로 보통은 이미 끝나 있다 */
+export const ensureLateData = () => loadLate(fetchData);
