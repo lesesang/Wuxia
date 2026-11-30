@@ -568,3 +568,4 @@ body.setup-screen .home-wrap { padding: .6rem .9rem 1rem; }
 
 /* 아직 살 수 없는 출신 전용 항목 */
 .pick-stats.warn { color: var(--gold); }
+body.waiting, body.waiting * { cursor: progress; }
