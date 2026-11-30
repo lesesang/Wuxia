@@ -241,6 +241,7 @@ export class Player {
     this.healCut = 0; // 싸우는 동안 회복을 끊는 적이 곁에 있다
     this.kills = 0;
     this.alignMark = null;
+    this.alignCalled = []; // 이 판에서 강호가 이미 불러 준 성향의 이름
     this.alignMilestones = { 정도: 0, 사도: 0, 마도: 0 }; // 길마다 넘은 단계의 수
     this.rumors = []; // 들은 강호의 오랜 이야기
     this.fame = Math.min(MAX_FAME, sumEffect(traitKeys, "start_fame", "amount"));
@@ -540,7 +541,7 @@ export class Player {
       inventory: this.inventory, boss_weaken: this.bossWeaken, alignment: this.alignment,
       flags: this.flags, seen_events: this.seenEvents, origin_turn: this.originTurn, manor: this.manor, manor_turn: this.manorTurn, difficulty: this.difficulty, kills: this.kills,
       fame: this.fame, sect: this.sect, injury: this.injury,
-      align_mark: this.alignMark, align_milestones: this.alignMilestones, rumors: this.rumors, revives: this.revives, turn: this.turn, max_turn: this.maxTurn, alive: this.alive, chronicle: this.chronicle, content: this.content, chains: this.chains, chains_done: this.chainsDone,
+      align_mark: this.alignMark, align_called: this.alignCalled, align_milestones: this.alignMilestones, rumors: this.rumors, revives: this.revives, turn: this.turn, max_turn: this.maxTurn, alive: this.alive, chronicle: this.chronicle, content: this.content, chains: this.chains, chains_done: this.chainsDone,
     };
   }
 
@@ -588,6 +589,7 @@ export class Player {
     p.seenEvents = [...(d.seen_events || [])];
     p.kills = d.kills ?? 0;
     p.alignMark = d.align_mark ?? null;
+    p.alignCalled = d.align_called ?? (d.align_mark ? [d.align_mark] : []);
     p.rumors = d.rumors ?? [];
     p.alignMilestones = d.align_milestones ?? {};
     p.revives = d.revives ?? 1 + sumEffect(d.traits || [], "extra_revive", "amount");
