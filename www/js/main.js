@@ -1,6 +1,6 @@
 // 시작점: 데이터를 읽고 첫 화면을 그린다.
 import { installMusicTriggers } from "./audio.js";
-import { loadDataInBrowser } from "./data.js";
+import { ensureLateData, loadDataInBrowser } from "./data.js";
 import { flushEventLog } from "./meta.js";
 import { applySavedFont, installInput, render, watchPerson } from "./ui.js";
 
@@ -18,6 +18,8 @@ async function boot() {
   watchPerson();
   installMusicTriggers();
   render();
+  // 외전의 사건은 첫 화면을 그린 뒤에 받아 둔다. 그사이 강호록을 열었으면 다 받은 뒤 다시 그린다
+  ensureLateData().then(() => { if (document.querySelector("#codex-modal.open")) render(); }).catch(() => {});
   // 모아 둔 사건 기록은 화면을 떠날 때 남긴다
   addEventListener("pagehide", flushEventLog);
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flushEventLog(); });
