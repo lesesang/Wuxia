@@ -334,6 +334,11 @@ export function talkLine(player, table, seed = null) {
   return list[(seed >> 3) % list.length];
 }
 
+/** 말투 표에서 지금 무인에게 맞는 줄을 모두 모은다 */
+export function talkPool(player, table) {
+  return talkKeys(player).flatMap((k) => DB.flavor.talk[table]?.[k] || (k.endsWith("_깊음") ? DB.flavor.talk[table]?.[k.replace("_깊음", "")] : null) || []);
+}
+
 export const monthLine = (month) => pick(DB.flavor.months[String(month)]);
 export const actionLine = (action) => pick(DB.flavor.actions[action]);
 

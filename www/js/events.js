@@ -325,10 +325,12 @@ export function pickActionEvent(player, action) {
   return pickWeighted(options, options.map((k) => DB.randomEvents[k].weight ?? (DB.randomEvents[k].requires?.difficulty_min ? 3 : 1)));
 }
 
-export function pickFortune(player) {
+/** 그 장에 맞는 기연. avoid에 든 문장(최근에 만난 기연)은 다른 것이 남아 있으면 피한다 */
+export function pickFortune(player, avoid = []) {
   const chapter = getChapter(player.turn);
-  return pick(DB.fortunes.filter((f) => (f.chapters || [1, 2, 3, 4, 5]).includes(chapter)
-    && checkRequires(player, f.requires)));
+  const list = DB.fortunes.filter((f) => (f.chapters || [1, 2, 3, 4, 5]).includes(chapter) && checkRequires(player, f.requires));
+  const fresh = list.filter((f) => !avoid.includes(f.text));
+  return pick(fresh.length ? fresh : list);
 }
 
 /**
