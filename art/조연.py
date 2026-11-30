@@ -369,6 +369,9 @@ S("귀문교", "ghost gate cult temple at night, blue ghost lanterns hanging fro
 S("무승원", "open-air courtyard of shaolin warrior monks, outdoors, large stone-paved yard with shallow footprint hollows worn into the stones, rows of wooden training dummies and weapon racks with staffs, temple halls with grey roofs around, morning light and mist", "indoors, interior, room")
 S("봉마진", "ancient battlefield with a giant carved stone seal formation on the ground, broken weapons, runes, eerie dusk")
 S("정자", "lakeside pavilion with a tea table in morning mist, willows, still water, mountains far away")
+S("마을", "small chinese mountain village, clustered tile-roofed and thatched houses along a dirt road, a stone well in the square, chickens and drying grain, smoke from chimneys, terraced fields behind, soft afternoon light")
+S("산사", "quiet buddhist temple halfway up a forested mountain, weathered stone steps, a small main hall with curved roof, a bronze bell, incense smoke, old pine trees, morning mist", "blood, red light")
+S("사당", "small village shrine with an ancestral altar, rows of wooden memorial tablets, candles and incense burner, faded red pillars, paper offerings, dim light through a lattice door")
 S("주루", "busy two-story restaurant tavern interior, wooden balconies, red lanterns, round tables, evening crowd noise implied")
 S("나루", "small river ferry dock at dawn, wooden pier, moored boats, reeds, mist over the water")
 S("산채_밤", "mountain bandit stronghold at night, sharpened log palisade wall and wooden gate with watchtowers, rough log huts inside, several roaring bonfires, black banners, torches, cliffs and stars above")
@@ -671,6 +674,28 @@ F = [
  ("사_물뱀곽두", "남", "lower river bandit boss called water snake, thirties, lean wiry body, wet black hair, sleeveless dark tunic, curved saber", "river bandit boats surrounding a ferry", "무"),
  ("사_흑지주낙홍", "녀", "poison assassin of the five poisons sect called black spider, twenties, pale beautiful face, cold smile, black dress with a purple spider pattern, poison needles", "inn interior with a cup of tea on the table", "작"),
  ("사_흑조수바투", "남", "beast-taming shaman of the southern beast palace called black claw, thirties, painted face, feathered headdress, leopard skin, bone staff", "dark jungle path with glowing beast eyes in the bushes", "무"),
+ # 줄거리의 고비와 소속 적대 사건의 이름 있는 상대
+ ("사_단악", "남", "duelist who hunts a seat on the list of the ten great masters, thirties, lean scarred face, arrogant hungry eyes, black hair tied back, dark crimson duelist robe, long straight sword at the hip", "courtyard of an elders' council hall with banners", "무"),
+ ("사_구양척", "남", "challenger who borrowed power through a blood pact, forties, pale face with dark red veins on the neck, wild black hair, dark red robe, broad saber resting on the shoulder, faint red mist around the hand", "courtyard of an elders' council hall at dusk", "무"),
+ ("사_무연", "남", "blood cult monk who collects blood offerings from villages, fifties, completely shaved bald head, cold narrow eyes, dark red kasaya over a grey robe, red prayer beads, iron offering bowl, iron monk staff", "riverside village at dusk with red banners", "무", "hair, topknot, ponytail"),
+ ("사_홍사아라", "녀", "sorceress of the southern beast palace, thirties, tanned skin, black hair braided with red threads, silver tribal jewelry, red threads wound around every finger, layered dark green and red southern tribal robes, small insects on the sleeves", "jungle road with wooden cages on carts, mist", "작"),
+ ("사_현청", "남", "old taoist exorcist of the qingyun temple, sixties, deep wrinkles, long white beard, stern kind face, grey taoist robe and black hat, yellow paper talisman held up in one hand, peach wood sword in the other", "hill covered with old earthen graves at dusk", "무"),
+ ("사_독목아키", "남", "one-eyed sorcerer of the southern beast palace, forties, carved bone eyepatch, tanned tattooed skin, feathered headdress, poisonous green mist around him, bone staff with crawling insects", "jungle mountain peak with a tall carved totem pillar in poison mist", "무"),
+ ("사_운허자", "남", "elder of the kunlun sect hiding a fire in his body, sixties, gaunt face, white beard, white kunlun robe, faint ember glow inside his chest, sword at the hip, sneering smile", "snowy kunlun peak with a tea table", "무"),
+ ("사_금수원충", "남", "alliance official who secretly receives silver carts, forties, plump smooth face, gold-trimmed alliance robe, gold ring, faint ember glow in the palm, folded fan", "mountain pass at night with silver carts and torches", "작"),
+ ("사_사공륜", "남", "pursuit squad captain of the martial alliance, forties, hawk-like eyes, short beard, white and blue alliance uniform with dark leather vest, straight sword, iron chain at the belt", "dark river ferry at night with no lanterns", "무"),
+ ("사_묘연", "녀", "chinese buddhist bhikkhuni of emei, forties, completely shaved bald head, stern compassionate face, plain grey chinese monastic robe, brown kasaya, sword drawn defensively, frightened children behind her", "mountain road at dusk", "무", "hair, nun habit, veil, wimple, coif, christian nun, western nun, catholic, hood"),
+ ("사_백운", "남", "taoist swordsman of the kunlun sect, thirties, calm cold face, black hair in a taoist bun, white robe dusted with snow, long sword", "snowy mountain pass with taoists in a line", "무"),
+ ("사_위청악", "남", "swordsman of the zhongnan sect, thirties, severe face, black hair in a topknot, blue-grey taoist robe, long sword", "mountain road with wanted posters on the rocks", "무"),
+ ("사_하후단", "남", "swordsman of the diancang sect, thirties, sharp narrow eyes, light blue robe, slender sword with hand on the hilt", "cang mountain road with flowering trees", "무"),
+ ("사_허백", "남", "taoist of the qingcheng sect, forties, serene cold face, green-grey taoist robe, sword held low, standing between pine trees", "taoist temple gate in a green pine forest", "무"),
+ ("사_탁발웅", "남", "fist master of the kongtong sect, forties, burly, thick black beard, sleeveless grey robe, cloth-wrapped fists, fierce eyes", "frontier mountain pass with a grain cart", "맨", "weapon"),
+ ("사_모용강", "남", "guard captain of the murong clan, thirties, handsome stern face, elegant dark blue brocade robe, long spear held upright", "suzhou street with canals and stone bridges", "무"),
+ ("사_제갈평", "남", "formation master of the zhuge clan, thirties, calm scholar face, light grey robe, feather fan, small repeating crossbow at the waist, standing on a thick tree branch", "misty forest where the paths shift", "작"),
+ ("사_혈념", "남", "mendicant monk of the blood cult, forties, completely shaved bald head, soft smile with cold eyes, ash grey kasaya, red prayer beads dripping blood, iron alms bowl held out", "ruined mountain temple", "맨", "weapon, hair, topknot"),
+ ("사_조혁", "남", "two-faced spy of the demonic cult who spreads false rumors, thirties, ordinary forgettable face half in shadow, merchant clothes, sly smile, thin dagger hidden in the sleeve", "back room of a tea house with paper screens", "작"),
+ ("사_홍실묘아", "녀", "assassin of the dark soul squad called red thread, twenties, pretty cold face, black hair in a bun tied with red thread, crimson and black fitted dress, thin red threads between the fingers, long needles", "taoist temple courtyard at night with red wedding lanterns", "작"),
+ ("사_염사", "남", "shadow of a ghost sect elder called white bone ghost, fifties, deathly pale face, long white hair, black robe with bone ornaments, bone flute", "pavilion at night with thousands of paper lanterns", "작"),
 ]
 for key, sex, look, bg, kind, *extra in F:
     ex = [extra[0]] if extra and extra[0] else []
@@ -688,6 +713,30 @@ for key, sex, look, bg, kind, *extra in F:
 
 DEFAULT = 9013
 PICK = {
+    "사_단악": 9015,
+    "사_구양척": 9013,
+    "사_무연": 9014,
+    "사_홍사아라": 9013,
+    "사_현청": 9014,
+    "사_독목아키": 9013,
+    "사_운허자": 9015,
+    "사_금수원충": 9013,
+    "사_사공륜": 9015,
+    "사_묘연": 9013,
+    "사_백운": 9013,
+    "사_위청악": 9014,
+    "사_하후단": 9015,
+    "사_허백": 9015,
+    "사_탁발웅": 9015,
+    "사_모용강": 9013,
+    "사_제갈평": 9015,
+    "사_혈념": 9015,
+    "사_조혁": 9014,
+    "사_홍실묘아": 9013,
+    "사_염사": 9014,
+    "마을": 9013,
+    "산사": 9015,
+    "사당": 9015,
     "사_석구": 9014,
     "사_조연": 9014,
     "사_진목": 9014,
