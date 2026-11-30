@@ -11,8 +11,8 @@ import {
 } from "./meta.js";
 import { pick, pickWeighted, randInt, rng } from "./rng.js";
 import {
-  actionLine, ALIGNMENT_CAP, alignTier, applyGrowth, byname, CHAPTER_STARTS, checkBreakthrough, checkGoodEnding, checkSaengsa,
-  scaledGrowth, hasEffect, fameRank, FOCUS_DRIFT, focusedSide, getChapter, getChapterInfo, getMonth, getYear, isMarketTurn, monthLine, auraText, isNamed, perkTrait, realmFit, enemyRealmIndex, returnedLine, standIn, realmIndex, sideOrigin, sideDeepLine, difficultyRank, sumEffect, talkLine, traitSlots,
+  ALIGNMENT_CAP, alignTier, applyGrowth, byname, CHAPTER_STARTS, checkBreakthrough, checkGoodEnding, checkSaengsa,
+  scaledGrowth, hasEffect, fameRank, FOCUS_DRIFT, focusedSide, getChapter, getChapterInfo, getMonth, getYear, isMarketTurn, auraText, isNamed, perkTrait, realmFit, enemyRealmIndex, returnedLine, standIn, realmIndex, sideOrigin, sideDeepLine, difficultyRank, sumEffect, talkPool, traitSlots,
   personalize, DEFAULT_DIFFICULTY, difficultyOf,
   ALIGNMENTS, ALIGN_STEPS,
 } from "./rules.js";
@@ -66,7 +66,7 @@ function breakthroughLines(p, next) {
   return lines;
 }
 
-const MONTH_TALK_RATE = 0.3;
+const MONTH_TALK_RATE = 0.2;
 const SAENGSA_STAT = 1000;
 
 export class Game {
@@ -74,6 +74,7 @@ export class Game {
 
   reset() {
     this.player = null;
+    this.recent = {};           // 갈래마다 최근에 쓴 문장. 같은 문장이 잇달아 되풀이되지 않게 한다
     this.log = [];
     this.battle = null;
     this.market = null;
@@ -274,11 +275,13 @@ export class Game {
     if (name === "수련") {
       const ext = this.grow("external");
       const mar = this.grow("martial");
-      this.addLog([actionLine("수련"), `${ext}, ${mar}`]);
+      this.addLog([this.freshLine("수련", DB.flavor.actions.수련, 6), `${ext}, ${mar}`]);
       if (rng.random() < SPARRING_CHANCE) {
         const silver = p.gainSilver(randInt(6, 10) * getChapter(p.turn));
         p.battles += 1;
-        this.addLog([`지나던 무인과 대련을 나누고 사례를 받았다. (실전 경험 +1, 은자 +${silver})`]);
+        // 이름이 높아지면 지나던 무인 대신 가르침을 청하는 사람이 찾아온다
+        const tier = realmIndex(p.realm) >= realmIndex("초절정") ? "high" : "low";
+        this.addLog([`${this.freshLine(`대련_${tier}`, DB.flavor.sparring[tier], 3)} (실전 경험 +1, 은자 +${silver})`]);
       }
       const skill = p.bestSkill();
       if (skill) this.addLog(skill.gainMastery(p.masteryGainAmount() * TRAIN_MASTERY_RATE * (1 + p.sameStyleMasteryRate() / 100)));
@@ -289,22 +292,22 @@ export class Game {
       const internal = this.grow("internal");
       const mind = this.grow("mind");
       const [, qi] = p.healPercent(0, 15);
-      this.addLog([actionLine("명상"), `${internal}, ${mind}, 내력+${qi}`]);
+      this.addLog([this.freshLine("명상", DB.flavor.actions.명상, 6), [internal, mind, qi ? `내력+${qi}` : ""].filter(Boolean).join(", ")]);
       const skill = p.bestOfType("심공");
       if (skill) this.addLog(skill.gainMastery(p.masteryGainAmount() * MIND_MASTERY_RATE));
       // 고요한 중에 깨달음이 오면 주무공도 함께 깊어진다
       if (rng.random() < INSIGHT_CHANCE && p.bestSkill()) {
-        this.addLog(["문득 초식의 군더더기가 보였다.", ...p.bestSkill().gainMastery(Math.round(p.masteryGainAmount() * INSIGHT_MASTERY_RATE))]);
+        this.addLog([this.freshLine("깨달음", DB.flavor.insight), ...p.bestSkill().gainMastery(Math.round(p.masteryGainAmount() * INSIGHT_MASTERY_RATE))]);
       }
     } else if (name === "휴식") {
       const rate = 1 + sumEffect(p.traits, "heal_rate", "percent") / 100;
       const [hp, qi] = p.healPercent(REST_HEAL[0] * rate, REST_HEAL[1] * rate);
-      let result = `체력+${hp}, 내력+${qi}`;
+      let result = [hp ? `체력+${hp}` : "", qi ? `내력+${qi}` : ""].filter(Boolean).join(", ");
       if (p.injury) {
         p.addInjury(-1);
         result += `, 내상 ${p.injury ? `${p.injury}단계로 호전` : "완치"}`;
       }
-      this.addLog([actionLine("휴식"), result]);
+      this.addLog([this.freshLine("휴식", DB.flavor.actions.휴식, 6), result].filter(Boolean));
       // 몸을 돌보는 동안 숨도 고르게 된다
       const mind = p.bestOfType("심공");
       if (mind) this.addLog(mind.gainMastery(p.masteryGainAmount()));
@@ -352,9 +355,24 @@ export class Game {
     return this.fortune();
   }
 
+  /** 같은 갈래의 문장이 잇달아 되풀이되지 않게, 최근에 쓴 줄을 빼고 고른다. keep을 주지 않으면 한 바퀴를 다 돌기 전에는 되풀이하지 않는다 */
+  freshLine(kind, list, keep = null) {
+    if (!list?.length) return null;
+    const used = ((this.recent ||= {})[kind] ||= []);
+    const pool = list.filter((line) => !used.includes(line));
+    const line = pick(pool.length ? pool : list);
+    used.push(line);
+    while (used.length > Math.max(0, keep ?? list.length - 1)) used.shift();
+    return line;
+  }
+
   fortune() {
     const p = this.player;
-    const fortune = pickFortune(p);
+    // 같은 기연이 잇달아 찾아오지 않게 최근의 것을 피한다
+    const seen = ((this.recent ||= {}).fortune ||= []);
+    const fortune = pickFortune(p, seen);
+    seen.push(fortune.text);
+    while (seen.length > 8) seen.shift();
     const summary = applyEffects(p, fortune.effects);
     const silver = p.gainSilver(randInt(6, 12) * getChapter(p.turn));
     this.addLog([`기연. ${fortune.text}`, [...summary, `은자+${silver}`].join(", ")]);
@@ -772,13 +790,19 @@ export class Game {
       lines.push(`${info.title}, ${getYear(p.turn)}년차. ${info.desc}`, ...(deep ? [deep] : []), ...this.chapterGrowth());
     }
     if (getMonth(p.turn) === 1) lines.push(...this.yearRest());
-    if (p.injury) lines.push(`가슴 안쪽이 욱신거린다. (내상 ${p.injury}단계, 요양으로 낫는다)`);
-    lines.push(monthLine(getMonth(p.turn)));
+    // 내상은 단계가 바뀌었거나 석 달이 지났을 때만 다시 알린다
+    const hurt = this.recent.injury;
+    if (p.injury && (!hurt || hurt.level !== p.injury || p.turn - hurt.turn >= 3)) {
+      lines.push(`가슴 안쪽이 욱신거린다. (내상 ${p.injury}단계, 요양으로 낫는다)`);
+      this.recent.injury = { level: p.injury, turn: p.turn };
+    } else if (!p.injury) this.recent.injury = null;
+    // 달의 문장은 그달의 문장을 한 바퀴 다 돌기 전에는 되풀이하지 않는다
+    lines.push(this.freshLine(`달_${getMonth(p.turn)}`, DB.flavor.months[String(getMonth(p.turn))]));
     const rumors = difficultyOf(p).months;
-    if (rumors?.length && rng.random() < DEEP_MONTH_RATE) lines.push(pick(rumors));
+    if (rumors?.length && rng.random() < DEEP_MONTH_RATE) lines.push(this.freshLine("깊은강호", rumors));
     else if (rng.random() < LORE_RATE) lines.push(...this.loreRumor());
     if (rng.random() < MONTH_TALK_RATE) {
-      const talk = talkLine(p, "month");
+      const talk = this.freshLine("말투", talkPool(p, "month"), 8);
       if (talk) lines.push(talk);
     }
     this.pendingNext = false;
