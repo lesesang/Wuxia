@@ -836,7 +836,9 @@ export class Game {
       return gains;
     }
     p.alignMark = mark;
-    if (tier.step === 0) return gains;
+    // 성향이 경계를 오르내려도 한 번 불린 이름은 다시 알리지 않는다
+    if (tier.step === 0 || p.alignCalled.includes(mark)) return gains;
+    p.alignCalled.push(mark);
     const called = personalize(tier.name, p.person);
     p.note(`강호가 ${called}${josa(called, "이라고/라고")} 부르기 시작했다.`);
     return [`강호가 ${called}${josa(called, "이라고/라고")} 부르기 시작했다.`, ...gains];
