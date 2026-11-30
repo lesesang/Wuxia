@@ -47,6 +47,9 @@ const LEGACY_LAST_TURN = 12; // 이어받을 유산은 첫 해 안에 찾는다
 const LEGACY_FIND_RATE = 0.25;
 const VALID_ACTIONS = ["수련", "명상", "탐색", "휴식"];
 const SAME_SIDE_WEIGHT = 0.3;
+// 외전의 길에서는 본편 줄거리의 큰 이름(십이마장, 무림맹, 천마의 측근과 신교 장로)이 덜 나온다. 같은 강호이니 없애지는 않는다
+export const SIDE_MAIN_CAST_RATE = 0.3;
+const MAIN_CAST = /십이마장|무림맹|천마/;
 const VALID_BATTLE_ACTIONS = ["기본공격", "비기", "심법", "경공", "소비품", "도주"];
 
 /** 돌파의 대사. 경지마다 본문이 있고 출신, 성향, 주무공에 따른 반응이 한 줄씩 붙는다. */
@@ -370,7 +373,7 @@ export class Game {
     const climb = (k) => (1 + (encounter.realm_up || 0)) ** Math.max(0, enemyRealmIndex(DB.enemies[k].realm) - enemyRealmIndex(p.realm));
     // 지금 시점(장)이 나올 수 있는 적을 정하고, 그중에서 내 경지와 가까운 적을 더 자주 만난다
     const weightOf = (k) => (mine && DB.enemies[k].side === mine ? SAME_SIDE_WEIGHT : 1) * DB.enemies[k].weight * realmFit(p.realm, DB.enemies[k].realm)
-      * climb(k) * (ahead.includes(k) ? encounter.ahead : 1);
+      * climb(k) * (ahead.includes(k) ? encounter.ahead : 1) * (sideOrigin(p) && MAIN_CAST.test(DB.enemies[k].title || "") ? SIDE_MAIN_CAST_RATE : 1);
     // 정도를 걷는 무인을 정파가 까닭 없이 치지 않고, 제 소속은 제 사람을 치지 않는다
     // 혈교와 손잡은 무인은 혈교도 치지 않고, 무너진 혈교는 다시 나오지 않는다
     const allies = p.hasFlag("혈해_맹약") || p.hasFlag("혈교_멸문") ? "혈교" : null;
