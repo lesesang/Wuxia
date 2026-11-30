@@ -983,7 +983,7 @@ test("성장 특성은 작은 수에서 두 배가 되지 않는다", () => {
   seed(5);
   let total = 0;
   for (let i = 0; i < 1000; i++) total += applyGrowth(1, ["오성"], "mind");
-  assert.ok(total > 1150 && total < 1250, String(total));
+  assert.ok(total > 1250 && total < 1350, String(total));
 });
 
 // ---------- 소속과 상황별 반응 ----------
@@ -1443,8 +1443,8 @@ test("능력치 기틀과 자질은 네 기량에 고르게 있다", () => {
   }
   const single = Object.values(DB.traits).filter((t) => !t.hidden && t.effects.length === 2);
   for (const stat of stats) {
-    assert.ok(single.some((t) => t.effects.some((e) => e.type === "start_stat" && e.stat === stat && e.amount === 60)
-      && t.effects.some((e) => e.type === "growth_rate" && e.stat === stat && e.percent === 25)), stat);
+    assert.ok(single.some((t) => t.effects.some((e) => e.type === "start_stat" && e.stat === stat && e.amount === 90)
+      && t.effects.some((e) => e.type === "growth_rate" && e.stat === stat && e.percent === 40)), stat);
   }
 });
 
@@ -2315,7 +2315,7 @@ test("시작 선물은 주무공 계열을 따른다", () => {
   assert.ok(equipmentBonus(p, "weapon") >= 10);
   assert.equal(DB.market[p.weapon].effects[0].style, "도법");
   assert.equal(p.inventory.베기짚단, 8);
-  assert.equal(p.inventory.맹호도유, 7);
+  assert.equal(p.inventory.맹호도유, 12);
   assert.ok(p.skills.some((s) => s.category === "도법" && s.grade === "명품" && s.key !== "오호단문도"));
   const drifter = new Player("무림초출", ["수련도구", "현기의호흡"]);
   applyEffects(drifter, { start_weapon: "창법", start_mindset: "양생공" });
