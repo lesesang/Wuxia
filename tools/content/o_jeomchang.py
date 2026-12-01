@@ -62,8 +62,8 @@ enemy("외전_사마굉","점창장로",hp=14300,attack=236,armor=16,name="섬�
 enemy("외전_아누","남만술사",hp=18100,attack=251,armor=22,name="백독충사 아누",title="야수궁의 진술사",
  desc="야수궁의 늙은 진술사. 서른 해 동안 독충의 진을 짰다. 신교가 영물의 내단을 주겠다는 약조에 창산 둘레에 진을 쳤다.",
  intro="\"내 벌레를 다 지나와야 한다.\"",outro="아누가 피리를 떨어뜨렸다. \"바람보다... 빠르구나.\"",
- specials=[{"name":"백독충","every":3,"mult":2.1,"poison":15},{"name":"진의 피리","every":5,"mult":1.5,"seal":1}],realm="화경",
- phases=[{"hp_pct":50,"attack_mult":1.2,"text":"숲 전체가 아누의 피리에 맞춰 일어선다. 서른 해 동안 진을 짠 손이다.","specials":[{"name":"백독충","every":3,"mult":2.1,"poison":15},{"name":"숲의 울음","every":4,"mult":2.75,"accuracy":20,"break_pct":5}]}])
+ specials=[{"name":"백독충","every":3,"mult":2.1,"poison":{"damage":20,"rounds":3}},{"name":"진의 피리","every":5,"mult":1.5,"seal":1}],realm="화경",
+ phases=[{"hp_pct":50,"attack_mult":1.2,"text":"숲 전체가 아누의 피리에 맞춰 일어선다. 서른 해 동안 진을 짠 손이다.","specials":[{"name":"백독충","every":3,"mult":2.1,"poison":{"damage":20,"rounds":3}},{"name":"숲의 울음","every":4,"mult":2.75,"accuracy":20,"break_pct":5}]}])
 boss_deep("외전_아누","아누")
 ending("외전점창_창산",o,"맑아진 창산","창산",12,"〈성명:은/는〉 진을 친 대술사를 꺾고 독충의 진을 모두 걷어 내 창산을 지켰다.",[
  F(({"flag":"점창_아이"},"열에 들떴던 마을 아이는 자라서 점창의 문을 두드렸다."),({}, "창산 아래 마을에 벌레 우는 소리가 그쳤다. 밤이 처음으로 조용했다.")),

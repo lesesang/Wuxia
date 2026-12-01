@@ -1283,6 +1283,14 @@ test("독인은 독에 당하지 않고 맑은 정신은 점혈되지 않는다"
   assert.ok(!battle.poison && !battle.sealed);
 });
 
+test("적의 독 초식은 피해와 합 수를 갖는다", () => {
+  for (const [key, enemy] of Object.entries(DB.enemies)) {
+    for (const s of [...(enemy.specials || []), ...(enemy.phases || []).flatMap((ph) => ph.specials || [])]) {
+      if (s.poison) assert.ok(Number.isFinite(s.poison.damage) && Number.isFinite(s.poison.rounds), `${key} ${s.name}`);
+    }
+  }
+});
+
 test("새 출신은 물건과 은자, 무기를 들고 시작한다", () => {
   assert.equal(new Player("남궁세가").weapon, "낡은검");
   assert.ok(new Player("표국표사").silver > new Player().silver);

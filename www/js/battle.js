@@ -248,7 +248,8 @@ export function useConsumable(player, key) {
     } else if (effect.type === "cure" && effect.what === "injury") {
       player.addInjury(-(effect.amount ?? 1));
     } else if (effect.type === "stat") {
-      notes.push(player.gainStatText(effect.stat, effect.amount));
+      const text = player.gainStatText(effect.stat, effect.amount);
+      if (text) notes.push(text);
     }
   }
   // 영약을 삼키거나 서책을 읽으면 그 기운을 갈무리하며 심법도 깊어진다
@@ -323,7 +324,7 @@ export class Battle {
     const ward = Math.min(MAX_START_WARD, sumEffect(player.traits, "battle_start_ward", "percent") + (this.armorG?.start_ward || 0) + (this.mindG?.ward || 0));
     if (ward) {
       this.ward = Math.trunc(player.maxHp() * ward / 100);
-      this.log.push(`(몸 둘레에 호신 기운이 선다. ${this.ward})`);
+      this.log.push(`(몸 둘레에 호신 기운이 선다. 막아 낼 피해 ${this.ward})`);
     }
     // 깊은 강호의 적이 지닌 괴공
     player.healCut = 0;
@@ -331,7 +332,7 @@ export class Battle {
       this.log.push(`(괴공 ${quirkText(q)})`);
       if (q.type === "sever") player.healCut = Math.min(MAX_HEAL_CUT, q.percent);
     }
-    if (enemy.raiseBarrier?.()) this.log.push(`(${enemy.name}${josa(enemy.name, "이/가")} 강기를 두른다. ${enemy.barrier})`);
+    if (enemy.raiseBarrier?.()) this.log.push(`(${enemy.name}${josa(enemy.name, "이/가")} 강기를 두른다. 막아 낼 피해 ${enemy.barrier})`);
     // 전투 시작 시 발동하는 특성 효과 (한계 무시, 전투가 끝나면 되돌림)
     const raised = new Map();
     for (const buff of battleBuffs(player.traits, "on_battle_start")) {
@@ -1322,7 +1323,7 @@ export class Battle {
     for (const q of phase.quirks || []) {
       this.log.push(`(괴공 ${quirkText(q)})`);
       if (q.type === "sever") player.healCut = Math.max(player.healCut || 0, Math.min(MAX_HEAL_CUT, q.percent));
-      if (q.type === "barrier") this.log.push(`(${enemy.name}${josa(enemy.name, "이/가")} 강기를 두른다. ${enemy.raiseBarrier()})`);
+      if (q.type === "barrier") this.log.push(`(${enemy.name}${josa(enemy.name, "이/가")} 강기를 두른다. 막아 낼 피해 ${enemy.raiseBarrier()})`);
     }
   }
 
@@ -1336,7 +1337,7 @@ export class Battle {
     }
     const barrier = enemy.quirk("barrier");
     if (barrier && this.roundNum > 1 && (this.roundNum - 1) % barrier.every === 0 && enemy.barrier < enemy.maxHp * barrier.percent / 100 && this.enemyHealRate()) {
-      this.log.push(`(${enemy.name}${josa(enemy.name, "이/가")} 강기를 다시 두른다. ${enemy.raiseBarrier()})`);
+      this.log.push(`(${enemy.name}${josa(enemy.name, "이/가")} 강기를 다시 두른다. 막아 낼 피해 ${enemy.raiseBarrier()})`);
     }
   }
 
@@ -1475,6 +1476,6 @@ export class Battle {
     const gains = [first, second].map((stat) => {
       return this.player.gainStatText(stat, applyGrowth(scaledGrowth(randInt(low, high), this.player.turn), this.player.traits, stat));
     });
-    this.log.push(`성장: ${gains.join(", ")}`);
+    if (gains.some(Boolean)) this.log.push(`성장: ${gains.filter(Boolean).join(", ")}`);
   }
 }
