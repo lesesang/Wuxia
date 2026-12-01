@@ -708,7 +708,7 @@ export function applyEffects(player, effects) {
       const rate = EVENT_STAT_SCALE * manorRate * (100 + sumEffect(player.traits, "event_growth", "percent")) / 100;
       const scaled = Math.max(1, Math.round(amount * rate));
       const amountNow = effects.full_growth ? scaled : Math.max(1, scaledGrowth(scaled, player.turn));
-      summary.push(player.gainStatText(stat, applyGrowth(amountNow, player.traits, stat)));
+      summary.push(player.gainStatText(stat, applyGrowth(amountNow, player.traits, stat)) || `${STAT_NAMES[stat]}${josa(STAT_NAMES[stat], "은/는")} 더 오르지 않는다`);
     } else {
       const lost = amount * STAT_SCALE;
       player[stat] = Math.max(1, player[stat] + lost);

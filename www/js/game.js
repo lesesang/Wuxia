@@ -276,7 +276,7 @@ export class Game {
     if (name === "수련") {
       const ext = this.grow("external");
       const mar = this.grow("martial");
-      this.addLog([this.freshLine("수련", DB.flavor.actions.수련, 6), `${ext}, ${mar}`]);
+      this.addLog([this.freshLine("수련", DB.flavor.actions.수련, 6), [ext, mar].filter(Boolean).join(", ")].filter(Boolean));
       if (rng.random() < SPARRING_CHANCE) {
         const silver = p.gainSilver(randInt(6, 10) * getChapter(p.turn));
         p.battles += 1;
@@ -303,11 +303,12 @@ export class Game {
     } else if (name === "휴식") {
       const rate = 1 + sumEffect(p.traits, "heal_rate", "percent") / 100;
       const [hp, qi] = p.healPercent(REST_HEAL[0] * rate, REST_HEAL[1] * rate);
-      let result = [hp ? `체력+${hp}` : "", qi ? `내력+${qi}` : ""].filter(Boolean).join(", ");
+      const parts = [hp ? `체력+${hp}` : "", qi ? `내력+${qi}` : ""];
       if (p.injury) {
         p.addInjury(-1);
-        result += `, 내상 ${p.injury ? `${p.injury}단계로 호전` : "완치"}`;
+        parts.push(`내상 ${p.injury ? `${p.injury}단계로 호전` : "완치"}`);
       }
+      const result = parts.filter(Boolean).join(", ");
       this.addLog([this.freshLine("휴식", DB.flavor.actions.휴식, 6), result].filter(Boolean));
       // 몸을 돌보는 동안 숨도 고르게 된다
       const mind = p.bestOfType("심공");
