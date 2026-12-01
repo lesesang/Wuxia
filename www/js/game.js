@@ -32,6 +32,7 @@ const TRAIN_GROWTH = [12, 16]; // 수련과 운기로 오르는 기량
 const REST_HEAL = [40, 50]; // 요양의 체력과 내력 회복(할푼)
 const ACTION_EVENT_RATE = 0.55; // 수련, 운기, 요양 중에 그 일에 얽힌 사건을 만날 확률
 const SIDE_LATE_ACTION_RATE = 0.7; // 외전의 4장과 5장에서는 줄거리가 성글어 그 일에 얽힌 사건을 더 자주 만난다
+const CALM_ACTION_RATE = 0.85; // 지난달이 조용했으면 수련, 운기, 요양 중의 사건을 이만큼 만난다
 const DEEP_MONTH_RATE = 0.25; // 깊은 강호의 소식이 달의 문장에 끼는 확률
 const DEEP_BOSSES = ["천마"];
 const OWN_SCALE = ["천마", "혈마", "혈마미완"];
@@ -315,8 +316,11 @@ export class Game {
       this.explore();
     }
     if (!this.battle && !this.event) {
-      const rate = sideOrigin(p) && getChapter(p.turn) >= 4 ? SIDE_LATE_ACTION_RATE : ACTION_EVENT_RATE;
+      // 지난달이 아무 일 없이 지나갔으면 이번 달에는 그 일에 얽힌 사건을 더 잘 만난다
+      const base = sideOrigin(p) && getChapter(p.turn) >= 4 ? SIDE_LATE_ACTION_RATE : ACTION_EVENT_RATE;
+      const rate = (this.recent.calm || 0) >= 1 ? Math.max(base, CALM_ACTION_RATE) : base;
       const quiet = name !== "탐색" && rng.random() < rate ? pickActionEvent(p, name) : null;
+      this.recent.calm = name === "탐색" || quiet ? 0 : (this.recent.calm || 0) + 1;
       if (this.legacyFound()) this.event = { key: `유산_${name}`, forced: false };
       // 수련, 운기, 요양 중에 그 일에 얽힌 사건을 만난다. 그달의 수련 기록은 남긴다
       else if (quiet) this.event = { key: quiet, forced: false, keep: true };

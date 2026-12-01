@@ -7,6 +7,8 @@ import { pick, pickWeighted, randInt, rng, uniform } from "./rng.js";
 import { activeCompanions, difficultyOf, quirkText, MAX_FAME, veteranBonus, applyGrowth, scaledGrowth, isNamed, battleBuffs, fameRankChanged, hasEffect, alignValue, dominant, KILL_ALIGN, realmBonus, realmIndex, originBonus, sumEffect, talkLine, fameEffect } from "./rules.js";
 import { halpun, josa } from "./josa.js";
 
+// 마도의 무인이 쓰러진 자의 기운을 거둘 때의 문장. 쓰러뜨린 수에 따라 돌아가며 쓴다
+const DRAIN_LINES = ["쓰러진 자의 기운을 거두었다.", "식어 가는 몸에서 마지막 기운이 내 쪽으로 흘러들었다.", "피 냄새를 들이쉬자 상처가 조금 아물었다.", "꺼져 가는 숨을 손끝으로 빨아들였다.", "상대의 기운이 흩어지기 전에 거두어들였다."];
 const BASE_HIT = 0.88;
 // 깊은 강호의 적이 지닌 괴공에도 끝이 있다
 const MAX_HEAL_CUT = 50;
@@ -1366,7 +1368,7 @@ export class Battle {
         const drink = alignValue(this.player.alignment, "마도", "kill_heal");
         if (drink && this.player.hp > 0) {
           const [hp] = this.player.healPercent(drink, 0);
-          if (hp) this.log.push(`쓰러진 자의 기운을 거두었다. (체력 +${hp})`);
+          if (hp) this.log.push(`${DRAIN_LINES[this.player.kills % DRAIN_LINES.length]} (체력 +${hp})`);
         }
       }
       // 비무는 칼끝을 멈추는 싸움이라 쓰러지는 문장을 쓰지 않는다
