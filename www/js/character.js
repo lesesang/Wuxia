@@ -285,6 +285,7 @@ export class Player {
     const pentBefore = this.pent[stat] || 0;
     const gained = this.gainStat(stat, amount);
     const stored = (this.pent[stat] || 0) - pentBefore;
+    if (!gained && !stored) return ""; // 끝에 닿아 아무것도 오르지 않았다
     if (stored > 0 && !gained) return `${STAT_NAMES[stat]} ${stored} 쌓임`;
     return `${STAT_NAMES[stat]}+${gained}${stored > 0 ? `(${stored} 쌓임)` : ""}`;
   }

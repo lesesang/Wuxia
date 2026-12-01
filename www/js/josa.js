@@ -21,9 +21,11 @@ export function josa(word, pair) {
 /** 비율을 할과 푼으로 적는다. 30은 3할, 8은 8푼, 25는 2할 5푼이다. */
 export function halpun(percent) {
   const tenths = Math.round(Math.abs(percent) * 10);
-  const hal = Math.floor(tenths / 100);
+  // 열 할이 넘으면 배로 적는다. 127은 1배 2할 7푼
+  const bae = Math.floor(tenths / 1000);
+  const hal = Math.floor((tenths % 1000) / 100);
   const pun = Math.floor((tenths % 100) / 10);
   const ri = tenths % 10;
-  const parts = [hal && `${hal}할`, pun && `${pun}푼`, ri && `${ri}리`].filter(Boolean);
+  const parts = [bae && `${bae}배`, hal && `${hal}할`, pun && `${pun}푼`, ri && `${ri}리`].filter(Boolean);
   return `${percent < 0 ? "-" : ""}${parts.join(" ") || "0푼"}`;
 }
