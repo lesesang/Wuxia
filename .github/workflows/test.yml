@@ -27,3 +27,10 @@ jobs:
           out=$(python3 tools/check/text_rules.py 20)
           echo "$out"
           test "$out" = "깨끗"
+      - name: 사건 검증
+        run: node tools/check/audit.mjs
+      - name: 조사 점검
+        run: |
+          out=$(python3 tools/check/josa_chk.py)
+          echo "$out"
+          test "$out" = "깨끗"
