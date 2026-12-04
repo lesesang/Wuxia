@@ -2,9 +2,6 @@
 //   TUNE=외전_적운,외전_백송 node tools/check/sidetune.mjs 40 6 외전곤륜 외전매화
 // 찾은 배수를 tools/content/side.py의 FINAL_TUNE에 곱한다
 import { pickArts } from "../../tools/arts.js";
-// 밸런스 확인 도구: 규칙대로 움직이는 봇이 게임을 여러 번 끝까지 플레이한다.
-//   node tools/simulate.js 300            (조건마다 300판)
-//   node tools/simulate.js 300 시장       (이름에 "시장"이 들어간 조건만)
 import { equipBestGear } from "../../www/js/events.js";
 import { readFile } from "node:fs/promises";
 import { loadData } from "../../www/js/data.js";

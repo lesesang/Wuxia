@@ -1,7 +1,11 @@
+// 외전 마지막 싸움의 승률: 출신마다 봇이 119달까지 걸은 몸을 떠 두고, 그 몸으로 마지막 고비와 앞 고비의 상대에게 여러 번 겨룬다.
+//   node tools/check/sidefight.mjs <판 수> <판마다 겨룸 수> [조건 이름에 든 말]   예) 40 4 완성, 12 4 외전점창
+//   WORLD=혈풍     깊은 강호에서 잰다
+//   FX=4,2.3       difficulty.json의 side.final(체력, 공격 배수)을 바꿔 잰다
+//   OV='{"외전_아누":[체력,공격]}'   상대의 바탕 수치를 바꿔 잰다
+//   DBG=1          상대의 실제 체력과 공격, 괴공을 찍는다
+// "표본"은 마지막 고비까지 살아남은 판의 수다. 앞에서 쓰러진 판은 겨루지 않는다
 import { pickArts } from "../../tools/arts.js";
-// 밸런스 확인 도구: 규칙대로 움직이는 봇이 게임을 여러 번 끝까지 플레이한다.
-//   node tools/simulate.js 300            (조건마다 300판)
-//   node tools/simulate.js 300 시장       (이름에 "시장"이 들어간 조건만)
 import { equipBestGear } from "../../www/js/events.js";
 import { readFile } from "node:fs/promises";
 import { loadData } from "../../www/js/data.js";
@@ -153,7 +157,6 @@ const ROWS = [
 
 import { Player } from "../../www/js/character.js";
 unlockAll();
-const HPX=Number(process.env.HPX||1), ATKX=Number(process.env.ATKX||1);
 // 출신마다 마지막 고비와 그 앞 고비의 이야기만의 상대
 const FINAL = Object.fromEntries(DB.origins.side_order.map((o) => {
   const own = Object.values(DB.storyEvents).filter((e) => e.requires?.origin === o && e.turn >= 97);

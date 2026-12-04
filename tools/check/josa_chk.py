@@ -1,8 +1,10 @@
+# 〈대협〉처럼 성별이나 이름으로 바뀌는 자리표시 뒤에 조사를 붙박아 적어, 어느 한쪽에서 조사가 틀어지는 곳을 찾는다.
+# 그런 자리에는 〈대협:은/는〉처럼 받침을 타는 꼴을 쓴다. 걸린 것이 없으면 "깨끗"을 찍는다.
+#   python3 tools/check/josa_chk.py
 import os
 os.chdir(os.path.abspath(os.path.join(os.path.dirname(__file__),"..","..")))
 import json,glob,re
 src=open('www/js/rules.js').read()
-pw=dict(re.findall(r'(\S+?): \["([^"]+)", "([^"]+)"\]',src.split('const PERSON_WORDS = {')[1].split('};')[0]) and [])
 words={}
 for m in re.finditer(r'([가-힣]+): \["([^"]+)", "([^"]+)"\]',src.split('const PERSON_WORDS = {')[1].split('};')[0]):
   words[m.group(1)]=(m.group(2),m.group(3))
@@ -24,7 +26,8 @@ for f in glob.glob('www/data/*.json'):
     if w in VAR: out.append((f,w,p,s[m.start()-30:m.end()+10])); continue
     if w in words:
       a,b=words[w]
-      if cls(a,p)!=cls(b,p) or cls(a,p)!=('J' if p in('은','이','을','과','아','이여','이라') else 'N' if p in('는','가','를','와','야','라') else cls(a,p)):
+      want='E' if p=='으로' else 'R' if p=='로' else 'J' if p in('은','이','을','과','아','이여','이라') else 'N'
+      if cls(a,p)!=want or cls(b,p)!=want:
         out.append((f,w,p,s[m.start()-30:m.end()+10]))
 for o in out: print(o[0].split('/')[-1],o[1],o[2],repr(o[3]))
-print(len(out))
+print(f"{len(out)}곳" if out else "깨끗")
