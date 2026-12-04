@@ -207,8 +207,8 @@
       "enemy": {
         "hp": 1.4,
         "attack": 1.28,
-        "boss_hp": 0.92,
-        "boss_attack": 0.92,
+        "boss_hp": 0.96,
+        "boss_attack": 0.96,
         "realm": {
           "초절정": {
             "hp": 1.5,

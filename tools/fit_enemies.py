@@ -21,8 +21,9 @@ def curve_at(curve, turn):
 
 
 # 외전의 적(외전_)은 tools/content/build.py가 side.py의 FINAL_TUNE으로 수치를 정한다.
-# 아래 적은 곡선으로 잡은 뒤 싸움을 보고 손으로 다시 맞췄으므로 덮어쓰지 않는다
-HAND_TUNED = {"북해고수", "해치", "백년천마잔영", "십이마장소면"}
+# 아래 적은 곡선으로 잡은 뒤 싸움을 보고 손으로 다시 맞췄으므로 덮어쓰지 않는다.
+# 잠화원로는 천붕에서만 나와 초절정의 깊은 강호 배수(체력 1.5배)와 천붕의 배수(1.4배)가 다시 붙으므로 곡선보다 낮게 둔다
+HAND_TUNED = {"북해고수", "해치", "백년천마잔영", "십이마장소면", "잠화원로"}
 
 for key, enemy in enemies.items():
     if enemy["tier"] == "보스" or key.startswith("외전_") or key in HAND_TUNED:
