@@ -4,10 +4,13 @@
 //   BASE=첫판이면 자질과 기틀 없이 시작한다. 마지막 결전은 합까지 받아 적는다
 import { play, unlockAll, ALL_UPGRADES } from "../simulate.js";
 import { DB } from "../../www/js/data.js";
+import { rng } from "../../www/js/rng.js";
 import { eventView } from "../../www/js/events.js";
 import { personalize, getYear, getMonth } from "../../www/js/rules.js";
 const [origin = "무림초출", world = "강호", seed = "1"] = process.argv.slice(2);
-let s = Number(seed) * 7919; Math.random = () => { s = (s * 1103515245 + 12345) % 2147483648; return s / 2147483648; };
+// 게임은 rng.random을 쓰므로 둘 다 같은 씨앗으로 돌린다. 같은 씨앗이면 같은 판이 나온다
+let s = (Number(seed) * 2654435761) >>> 0;
+Math.random = rng.random = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 unlockAll();
 const { loadMeta, saveMeta } = await import("../../www/js/meta.js");
 if (process.env.MANOR) {

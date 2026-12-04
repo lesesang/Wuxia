@@ -59,7 +59,7 @@ node tools/check/web.mjs 출력폴더          # 브라우저로 한 판을 돌�
 
 ## 작업과 배포
 
-`main`에서 `claude/주제` 브랜치를 따서 작업하고, PR을 squash로 합칩니다. PR에는 자동 테스트와 문장 규칙 점검이 돌고(`PR 테스트`), `main`에 합치면 테스트를 다시 거쳐 GitHub Pages에 배포됩니다(`테스트 후 GitHub Pages 배포`). 배포할 때는 자료를 한 줄로 줄입니다. 앱 스토어 출시는 [docs/앱배포.md](docs/앱배포.md)를 보세요.
+`main`에서 `claude/주제` 브랜치를 따서 작업하고, PR을 squash로 합칩니다. PR에는 자동 테스트와 문장 규칙, 사건 검증, 조사 점검이 돌고(`PR 테스트`), `main`에 합치면 테스트를 다시 거쳐 GitHub Pages에 배포됩니다(`테스트 후 GitHub Pages 배포`). 배포할 때는 자료를 한 줄로 줄입니다. 앱 스토어 출시는 [docs/앱배포.md](docs/앱배포.md)를 보세요.
 
 ## 콘텐츠 추가
 
