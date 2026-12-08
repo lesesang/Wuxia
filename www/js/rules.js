@@ -339,9 +339,6 @@ export function talkPool(player, table) {
   return talkKeys(player).flatMap((k) => DB.flavor.talk[table]?.[k] || (k.endsWith("_깊음") ? DB.flavor.talk[table]?.[k.replace("_깊음", "")] : null) || []);
 }
 
-export const monthLine = (month) => pick(DB.flavor.months[String(month)]);
-export const actionLine = (action) => pick(DB.flavor.actions[action]);
-
 /** 명성으로 불리는 이름. 이름값과 성향을 함께 따르고, 높은 이름은 경지가 받쳐야 한다. 천하제일인은 천마를 넘어선 사람뿐이다 */
 export function fameRank(player, fame = player.fame) {
   if (player.realm === "생사경" || player.slain.includes("천마")) return DB.flavor.fame_top;
