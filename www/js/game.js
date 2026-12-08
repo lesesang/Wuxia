@@ -70,6 +70,15 @@ function breakthroughLines(p, next) {
 const MONTH_TALK_RATE = 0.2;
 const SAENGSA_STAT = 1000;
 
+/** 사건의 결과 문장이 이미 하는 말을 싸움의 끝에서 한 번 더 하지 않게 한다 */
+function quietRepeats(enemy, text) {
+  if (!text) return;
+  const said = (line) => typeof line === "string" && [...line.matchAll(/"([^"]{4,})"/g)].some((m) => text.includes(m[1]));
+  if (said(enemy.outro)) enemy.outro = null;
+  if (said(enemy.sparOutro)) enemy.sparOutro = null;
+  enemy.outros = (enemy.outros || []).filter((o) => !said(o.text));
+}
+
 export class Game {
   constructor() { this.reset(); }
 
@@ -430,6 +439,7 @@ export class Game {
       enemy.desc = "";
       enemy.outro = null; // 사건만의 상대는 그 사건의 문장으로 끝난다
       enemy.outros = [];
+      enemy.sparOutro = null;
       this.battle.oneOff = true;
     }
     const back = !spar && !foe && isNamed(fitting) && this.player.slain.includes(fitting);
@@ -580,6 +590,7 @@ export class Game {
       // 상대의 이름과 첫 대사는 내 주무공 계열에 맞춰 고를 수 있다
       const style = (v) => (v && typeof v === "object" ? v[this.player.bestSkill()?.category] ?? v.기본 ?? null : v);
       this.startBattle(effects.battle, !!effects.spar, style(effects.foe), style(effects.foe_line), true);
+      if (this.battle) quietRepeats(this.battle.enemy, result.text);
       // 처음 든 병기와 같은 계통의 무공을 쓰는 상대
       const own = effects.foe_style?.[this.player.startStyle ?? this.player.bestSkill()?.category];
       if (own && this.battle) {
