@@ -53,10 +53,5 @@ export function npcOf(title = "", text = "") {
   return found ? path(found[1]) : null;
 }
 
-/** 그림을 미리 받아 둔다. 다음 화면에서 깜박이지 않게 한다 */
-export function preload(...urls) {
-  for (const url of urls) if (url) { const img = new Image(); img.src = url; }
-}
-
 /** 조연 그림 하나. 이름은 art/조연의 파일 이름이다 */
 export const castArt = (name) => (artOn() ? path(`c/${name}`) : null);
