@@ -357,6 +357,8 @@ body.title-screen::before { background: radial-gradient(ellipse 70% 60% at 50% 5
 .karma-display small { font-weight: 400; font-size: .8rem; }
 .title-links { display: grid; grid-template-columns: 1fr 1fr; gap: .45rem; margin-top: .8rem; }
 .title-links .link-btn { width: 100%; }
+.rating-line { display: flex; align-items: center; justify-content: center; gap: .5rem; margin: 1rem 0 0; font-size: .85rem; color: var(--paper-dim); }
+.rating-line img { width: 40px; height: 40px; }
 .link-btn { background: rgba(21, 25, 30, .6); border: 1px solid var(--line); border-radius: var(--radius); min-height: 44px; padding: .3rem .9rem; font-size: .92rem; color: var(--paper); }
 .link-btn:hover { border-color: var(--celadon); }
 
