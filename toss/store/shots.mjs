@@ -1,0 +1,80 @@
+// 앱인토스 콘솔의 미리 보기 그림을 게임 화면에서 찍는다.
+//   node toss/store/shots.mjs
+// 세로 636x1048 다섯 장(첫 화면, 출신, 사건, 싸움, 신상)과 가로 1504x741 한 장(싸움)을 toss/store/out에 만든다.
+import { createRequire } from "node:module";
+import { spawn } from "node:child_process";
+import { mkdirSync } from "node:fs";
+import { join, resolve } from "node:path";
+
+const { chromium } = createRequire(import.meta.url)("playwright");
+const ROOT = resolve(new URL("../..", import.meta.url).pathname);
+const OUT = join(ROOT, "toss", "store", "out");
+mkdirSync(OUT, { recursive: true });
+const PORT = 8600 + Math.floor(Math.random() * 300);
+const BASE = `http://localhost:${PORT}/`;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const LEGEND = { current_karma: 120, total_karma: 340, unlocked_origins: ["무림초출", "남궁세가", "하북팽가"], endings_seen: ["기본"] };
+
+const srv = spawn("python3", ["-m", "http.server", String(PORT), "-d", join(ROOT, "www")], { stdio: "ignore" });
+let browser;
+try {
+  await sleep(1000);
+  browser = await chromium.launch({ args: ["--no-proxy-server"] });
+  const open = async (viewport, scale) => {
+    const cx = await browser.newContext({ viewport, deviceScaleFactor: scale, isMobile: true, hasTouch: true });
+    await cx.addInitScript((legend) => {
+      if (!localStorage.getItem("wuxia-legend")) localStorage.setItem("wuxia-legend", JSON.stringify(legend));
+      localStorage.setItem("wuxia-speed", "0");
+      localStorage.setItem("wuxia-show-guide", "off");
+    }, LEGEND);
+    const pg = await cx.newPage();
+    await pg.goto(BASE); await pg.waitForSelector(".start-btn"); await sleep(800);
+    return pg;
+  };
+  // web.mjs처럼 달을 넘기며 둘러보다가 볼 화면이 나오면 멈춘다
+  const play = async (pg, want, limit = 3000) => {
+    for (let i = 0; i < limit; i++) {
+      if (await want()) return true;
+      if (await pg.locator(".stand-box").count()) { await pg.locator(".stand-box button").first().tap(); continue; }
+      if (await pg.locator(".event-title").count()) { await pg.locator(".choice-btn:not([disabled])").first().tap(); continue; }
+      if (await pg.locator(".market-title").count()) { await pg.locator(".next-btn").tap(); continue; }
+      if (await pg.locator("[data-act=interlude]").count()) { await pg.locator("[data-act=interlude]").last().tap(); continue; }
+      if (await pg.locator(".battle-panel").count()) { await pg.tap("[data-action=기본공격]"); continue; }
+      if (await pg.locator("[data-act=next]").count()) { await pg.tap("[data-act=next]"); continue; }
+      if (await pg.locator(".modal-overlay.open").count()) { await pg.keyboard.press("Escape"); continue; }
+      if (await pg.locator(".act-btn.suggest").count()) await pg.tap("[data-action=휴식]");
+      else await pg.tap("[data-action=탐색]");
+    }
+    return false;
+  };
+  const inBattle = (pg, lines) => async () =>
+    (await pg.locator(".battle-panel").count()) > 0 && (await pg.locator(".battle-log p").count()) >= lines;
+  const settle = () => sleep(700);
+
+  // 세로: 318x524를 두 배로 찍으면 636x1048
+  const pg = await open({ width: 318, height: 524 }, 2);
+  const shot = (name) => pg.screenshot({ path: join(OUT, `preview-${name}.png`) });
+  await shot("1-title");
+  await pg.tap("[data-act=setup]"); await pg.waitForSelector(".setup-bar");
+  await pg.locator(".setup-tabs").evaluate((el) => el.scrollIntoView({ block: "start" }));
+  await settle(); await shot("2-setup");
+  await pg.tap(".setup-bar .start-btn");
+  await pg.waitForSelector(".event-title"); await settle();
+  await shot("3-event");
+  await play(pg, inBattle(pg, 5)); await settle();
+  await shot("4-battle");
+  await play(pg, async () => !!(await pg.locator("[data-act=open-status][data-tab=stats]").count()));
+  await pg.locator("[data-act=open-status][data-tab=stats]").tap();
+  await pg.waitForSelector("#status-modal.open"); await settle();
+  await shot("5-status");
+
+  // 가로: 1128x556을 4/3배로 찍으면 1504x741
+  const wide = await open({ width: 1128, height: 556 }, 4 / 3);
+  await wide.tap("[data-act=setup]"); await wide.waitForSelector(".setup-bar");
+  await wide.tap(".setup-bar .start-btn"); await wide.waitForSelector(".event-title");
+  await play(wide, inBattle(wide, 5)); await settle();
+  await wide.screenshot({ path: join(OUT, "preview-wide.png") });
+} finally {
+  await browser?.close();
+  srv.kill();
+}
