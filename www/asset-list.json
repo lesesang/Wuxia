@@ -44,9 +44,12 @@
  "js/main.js",
  "js/market.js",
  "js/meta.js",
+ "js/platform.js",
+ "js/rating.js",
  "js/rng.js",
  "js/rules.js",
  "js/storage.js",
  "js/ui.js",
- "manifest.webmanifest"
+ "manifest.webmanifest",
+ "privacy.html"
 ]

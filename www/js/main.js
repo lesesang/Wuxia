@@ -2,9 +2,12 @@
 import { installMusicTriggers } from "./audio.js";
 import { ensureLateData, loadDataInBrowser } from "./data.js";
 import { flushEventLog } from "./meta.js";
+import { toss } from "./platform.js";
+import { prepareStorage } from "./storage.js";
 import { applySavedFont, installInput, render, watchPerson } from "./ui.js";
 
 async function boot() {
+  await prepareStorage();
   applySavedFont();
   try {
     await loadDataInBrowser();
@@ -24,6 +27,8 @@ async function boot() {
   addEventListener("pagehide", flushEventLog);
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flushEventLog(); });
 
+  // 토스 앱 안에서는 토스가 저장과 실행을 맡는다
+  if (toss) return;
   // 기록이 브라우저 정리로 지워지지 않도록 요청하고, 오프라인 실행을 준비한다
   navigator.storage?.persist?.().catch(() => {});
   if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {

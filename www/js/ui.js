@@ -14,6 +14,8 @@ import {
   originSect, veteranBonus, personalize, sectWord, fullName, realmProgress, traitSlots, realmPerks, activeCompanions, MAX_COMPANIONS,
   DEFAULT_DIFFICULTY, difficultyOf, quirkText, getChapter } from "./rules.js";
 import { MAX_TURN } from "./character.js";
+import { toss } from "./platform.js";
+import { GAME_RATING, ratingText } from "./rating.js";
 import { storage } from "./storage.js";
 import { halpun, josa } from "./josa.js";
 import { artOn, setArt, portraitOf, enemyArt, companionArt, castArt, sceneOf, backdrop, turnScene, npcOf } from "./art.js";
@@ -414,6 +416,7 @@ function renderTitle() {
       <button class="link-btn" data-act="open" data-modal="codex-modal">강호록</button>
       <button class="link-btn" data-act="open" data-modal="settings-modal">설정</button>
     </div>
+    ${GAME_RATING ? `<p class="rating-line">${GAME_RATING.icon ? `<img src="${esc(GAME_RATING.icon)}" alt="" width="40" height="40">` : ""}<span>${esc(ratingText())}</span></p>` : ""}
   </div>
   ${helpModal()}${codexModal()}${settingsModal()}`;
 }
@@ -955,7 +958,10 @@ function gameModals() {
   return `${statusModal()}${codexModal()}${settingsModal()}${helpModal()}
   ${modalShell("reset-modal", "이번 강호행을 포기할까요?", `
     <p class="modal-text">이번 강호행의 진행이 사라지고 첫 화면으로 돌아갑니다. 카르마와 강호록은 남습니다.</p>
-    <button class="danger-btn" data-act="restart">포기하고 첫 화면으로</button>`)}`;
+    <button class="danger-btn" data-act="restart">포기하고 첫 화면으로</button>`)}
+  ${toss ? modalShell("leave-modal", "강호를 잠시 떠날까요?", `
+    <p class="modal-text">다시 열면 이번 달의 처음부터 이어집니다.</p>
+    <button class="danger-btn" data-act="leave">떠난다</button>`) : ""}`;
 }
 
 /** 쓰러지는 순간 화면 가운데에 뜨는 선택 */
@@ -1481,6 +1487,13 @@ function closeModal() {
 }
 
 function downloadRecords() {
+  if (toss?.saveFile) {
+    toss.saveFile("강호행-기록.json", exportRecords())
+      .then(() => { ui.notice = "기록을 기기에 저장했습니다."; })
+      .catch(() => { ui.notice = "기록을 저장하지 못했습니다."; })
+      .finally(render);
+    return;
+  }
   const blob = new Blob([exportRecords()], { type: "application/json" });
   const link = document.createElement("a");
   link.href = URL.createObjectURL(blob);
@@ -1586,6 +1599,7 @@ const actions = {
     render();
   },
   export: downloadRecords,
+  leave: () => { toss?.close(); },
   install: async () => {
     if (!installPrompt) return;
     installPrompt.prompt();
@@ -1692,6 +1706,14 @@ export function installInput() {
 
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && !closeZoom()) closeModal();
+  });
+
+  // 토스 앱의 뒤로 가기: 크게 본 그림과 열린 창을 차례로 닫고, 강호행 중이면 떠날지 묻는다
+  toss?.onBack(() => {
+    if (closeZoom()) return;
+    if (topModal()) { closeModal(); return; }
+    if (game.active && document.getElementById("leave-modal")) { openModal("leave-modal"); return; }
+    toss.close();
   });
 
   window.addEventListener("popstate", () => {
