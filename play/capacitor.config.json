@@ -1,0 +1,23 @@
+{
+  "appId": "io.github.lesesang.wuxia",
+  "appName": "강호행",
+  "webDir": "web",
+  "backgroundColor": "#181d22",
+  "android": {
+    "allowMixedContent": false,
+    "captureInput": false,
+    "webContentsDebuggingEnabled": false
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 600,
+      "backgroundColor": "#181d22",
+      "showSpinner": false
+    },
+    "SystemBars": {
+      "style": "DARK",
+      "insetsHandling": "native",
+      "initialViewportFitValueHint": "cover"
+    }
+  }
+}

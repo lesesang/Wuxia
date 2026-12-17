@@ -1,6 +1,7 @@
-// 앱인토스 콘솔의 미리 보기 그림을 게임 화면에서 찍는다.
-//   node toss/store/shots.mjs
-// 세로 636x1048 다섯 장(첫 화면, 출신, 사건, 싸움, 신상)과 가로 1504x741 한 장(싸움)을 toss/store/out에 만든다.
+// 앱인토스 콘솔과 구글 플레이에 올릴 미리 보기 그림을 게임 화면에서 찍는다.
+//   node toss/store/shots.mjs        앱인토스: 세로 636x1048, 가로 1504x741 (toss/store/out)
+//   node toss/store/shots.mjs play   구글 플레이: 세로 1080x1920, 가로 1920x1080 (play/store/out)
+// 세로는 다섯 장(첫 화면, 출신, 사건, 싸움, 신상), 가로는 한 장(싸움)이다.
 import { createRequire } from "node:module";
 import { spawn } from "node:child_process";
 import { mkdirSync } from "node:fs";
@@ -8,7 +9,12 @@ import { join, resolve } from "node:path";
 
 const { chromium } = createRequire(import.meta.url)("playwright");
 const ROOT = resolve(new URL("../..", import.meta.url).pathname);
-const OUT = join(ROOT, "toss", "store", "out");
+const TARGET = process.argv[2] === "play" ? "play" : "toss";
+const OUT = join(ROOT, TARGET, "store", "out");
+// 화면 크기와 배율. 곱하면 올릴 그림의 크기가 된다
+const SIZE = TARGET === "play"
+  ? { tall: [{ width: 360, height: 640 }, 3], wide: [{ width: 960, height: 540 }, 2] }
+  : { tall: [{ width: 318, height: 524 }, 2], wide: [{ width: 1128, height: 556 }, 4 / 3] };
 mkdirSync(OUT, { recursive: true });
 const PORT = 8600 + Math.floor(Math.random() * 300);
 const BASE = `http://localhost:${PORT}/`;
@@ -51,8 +57,7 @@ try {
     (await pg.locator(".battle-panel").count()) > 0 && (await pg.locator(".battle-log p").count()) >= lines;
   const settle = () => sleep(700);
 
-  // 세로: 318x524를 두 배로 찍으면 636x1048
-  const pg = await open({ width: 318, height: 524 }, 2);
+  const pg = await open(...SIZE.tall);
   const shot = (name) => pg.screenshot({ path: join(OUT, `preview-${name}.png`) });
   await shot("1-title");
   await pg.tap("[data-act=setup]"); await pg.waitForSelector(".setup-bar");
@@ -68,8 +73,7 @@ try {
   await pg.waitForSelector("#status-modal.open"); await settle();
   await shot("5-status");
 
-  // 가로: 1128x556을 4/3배로 찍으면 1504x741
-  const wide = await open({ width: 1128, height: 556 }, 4 / 3);
+  const wide = await open(...SIZE.wide);
   await wide.tap("[data-act=setup]"); await wide.waitForSelector(".setup-bar");
   await wide.tap(".setup-bar .start-btn"); await wide.waitForSelector(".event-title");
   await play(wide, inBattle(wide, 5)); await settle();

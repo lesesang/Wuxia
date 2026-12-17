@@ -1,0 +1,68 @@
+name: 안드로이드 앱 만들기
+
+# 구글 플레이에 올릴 AAB와 기기에 바로 깔아 볼 APK를 만든다(docs/플레이스토어-출시.md).
+# 업로드 키가 저장소 비밀값(WUXIA_KEYSTORE_BASE64, WUXIA_KEYSTORE_PASSWORD)에 있으면 AAB에 서명한다.
+on:
+  push:
+    branches: [main]
+    paths: ["www/**", "play/**", ".github/workflows/android.yml"]
+  pull_request:
+    branches: [main]
+    paths: ["play/**", ".github/workflows/android.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      WUXIA_VERSION_CODE: ${{ github.run_number }}
+      WUXIA_VERSION_NAME: 1.0.${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: 게임 묶음을 안드로이드 프로젝트에 넣기
+        working-directory: play
+        run: |
+          npm ci
+          npm run sync
+      - name: 업로드 키 꺼내기
+        env:
+          KEYSTORE_BASE64: ${{ secrets.WUXIA_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+            echo "WUXIA_KEYSTORE=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
+          else
+            echo "업로드 키가 없어 서명하지 않은 AAB를 만듭니다."
+          fi
+      - name: AAB와 시험용 APK 만들기
+        working-directory: play/android
+        env:
+          WUXIA_KEYSTORE_PASSWORD: ${{ secrets.WUXIA_KEYSTORE_PASSWORD }}
+        run: ./gradlew --no-daemon bundleRelease assembleDebug
+      - name: 업로드 키 지우기
+        if: always()
+        run: rm -f "$RUNNER_TEMP/upload.jks"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ganghohaeng-${{ github.run_number }}
+          path: |
+            play/android/app/build/outputs/bundle/release/*.aab
+            play/android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 30
