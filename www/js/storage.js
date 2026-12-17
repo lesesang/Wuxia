@@ -1,6 +1,6 @@
-// 저장소. 브라우저에서는 localStorage를, 토스 앱 안에서는 토스의 기기 저장소를 쓴다.
-// 토스 저장소는 비동기라 시작할 때 한 번에 읽어 메모리에 두고, 쓸 때는 메모리에 먼저 쓰고 뒤에서 넘긴다.
-import { toss } from "./platform.js";
+// 저장소. 브라우저에서는 localStorage를, 토스와 안드로이드 앱 안에서는 그 앱의 기기 저장소를 쓴다.
+// 기기 저장소는 비동기라 시작할 때 한 번에 읽어 메모리에 두고, 쓸 때는 메모리에 먼저 쓰고 뒤에서 넘긴다.
+import { shell } from "./platform.js";
 
 const memory = new Map();
 const INDEX_KEY = "wuxia-keys";
@@ -21,17 +21,17 @@ function pushNative(task) {
   return queue;
 }
 
-/** 시작할 때 한 번 부른다. 토스 앱 안이면 기기 저장소의 값을 메모리로 읽어 온다 */
+/** 시작할 때 한 번 부른다. 앱 안이면 기기 저장소의 값을 메모리로 읽어 온다 */
 // 기기 저장소가 답하지 않으면 기다리지 않고 이 웹뷰의 저장소로 시작한다
 const withTimeout = (promise) => Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error("timeout")), 4000))]);
 
 export async function prepareStorage() {
-  if (!toss?.storage) return;
+  if (!shell?.storage) return;
   try {
-    const keys = JSON.parse((await withTimeout(toss.storage.get(INDEX_KEY))) || "[]");
-    const values = await withTimeout(Promise.all(keys.map((key) => toss.storage.get(key))));
+    const keys = JSON.parse((await withTimeout(shell.storage.get(INDEX_KEY))) || "[]");
+    const values = await withTimeout(Promise.all(keys.map((key) => shell.storage.get(key))));
     keys.forEach((key, i) => { if (values[i] !== null && values[i] !== undefined) memory.set(key, values[i]); });
-    native = toss.storage;
+    native = shell.storage;
     // 기기 저장소가 비었는데 이 웹뷰에 남은 값이 있으면 옮겨 둔다
     if (!keys.length) {
       const store = backend();

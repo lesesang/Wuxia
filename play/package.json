@@ -1,0 +1,25 @@
+{
+  "name": "ganghohaeng-android",
+  "private": true,
+  "type": "module",
+  "description": "강호행을 구글 플레이용 안드로이드 앱으로 싼다",
+  "scripts": {
+    "web": "node build.mjs",
+    "sync": "node build.mjs && cap sync android",
+    "bundle": "node build.mjs && cap sync android && cd android && ./gradlew bundleRelease",
+    "apk": "node build.mjs && cap sync android && cd android && ./gradlew assembleDebug"
+  },
+  "dependencies": {
+    "@capacitor/android": "9.2.0",
+    "@capacitor/app": "9.0.2",
+    "@capacitor/core": "9.2.0",
+    "@capacitor/filesystem": "9.0.0",
+    "@capacitor/preferences": "9.0.2",
+    "@capacitor/share": "9.0.2",
+    "@capacitor/splash-screen": "9.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "9.2.0",
+    "esbuild": "0.25.12"
+  }
+}
