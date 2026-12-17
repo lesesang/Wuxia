@@ -8,3 +8,4 @@ toss/dist/
 play/web/
 *.jks
 *.keystore
+play-upload-key/
