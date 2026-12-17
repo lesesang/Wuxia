@@ -7,12 +7,13 @@
     play/android/app/src/main/res/drawable*/  첫 화면(splash.png)
     play/store/out/icon-512.png               플레이 앱 아이콘 512x512
     play/store/out/feature-1024x500.png       플레이 그래픽 이미지 1024x500
-미리 보기 화면은 node play/store/shots.mjs로 찍는다.
+    play/store/out/listing-*.png              설명을 단 휴대전화 스크린샷 1080x1920
+설명을 단 스크린샷은 게임 화면(preview-*.png)이 있어야 만든다. 화면은 node toss/store/shots.mjs play로 먼저 찍는다.
 """
 import os
 import sys
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, "..", "..")
@@ -98,12 +99,52 @@ def feature_graphic():
     image.convert("RGB").save(os.path.join(OUT, "feature-1024x500.png"))
 
 
+# 스토어 첫 줄에 보이는 스크린샷에 붙일 설명. (게임 화면 파일, 큰 글, 작은 글)
+CAPTIONS = [
+    ("preview-1-title.png", "한 무인의 십 년", "광고도 결제도 없는 무협 이야기"),
+    ("preview-3-event.png", "달마다 고르는 강호", "고른 길에 따라 사람과 결말이 달라진다"),
+    ("preview-4-battle.png", "합마다 고르는 싸움", "무공과 비기, 도구로 맞선다"),
+    ("preview-2-setup.png", "누구로 시작할까", "출신마다 다른 사연과 무공"),
+    ("preview-5-status.png", "기량을 닦아 경지를 넘는다", "일류에서 시작해 현경으로"),
+]
+
+
+def listing_shots():
+    art = Image.open(os.path.join(ROOT, "art", "배경", "천마봉.webp")).convert("RGB")
+    back = cover(art, (1080, 1920), focus_x=0.45).filter(ImageFilter.GaussianBlur(18)).convert("RGBA")
+    back.alpha_composite(Image.new("RGBA", back.size, (16, 20, 24, 150)))
+    for index, (name, title, line) in enumerate(CAPTIONS, 1):
+        path = os.path.join(OUT, name)
+        if not os.path.exists(path):
+            print("화면이 없어 건너뜀:", name)
+            continue
+        image = back.copy()
+        draw = ImageDraw.Draw(image)
+        text_with_glow(image, (540, 175), title, font(True, 76), glow=8)
+        underline(draw, 540, 245, width=84, height=6)
+        text_with_glow(image, (540, 305), line, font(False, 42), glow=6)
+        shot = Image.open(path).convert("RGB")
+        height = 1460
+        width = round(shot.width * height / shot.height)
+        shot = shot.resize((width, height), Image.LANCZOS)
+        left, top = (1080 - width) // 2, 400
+        shadow = Image.new("RGBA", image.size)
+        ImageDraw.Draw(shadow).rounded_rectangle((left, top + 12, left + width, top + height + 12), radius=40, fill=(0, 0, 0, 170))
+        image.alpha_composite(shadow.filter(ImageFilter.GaussianBlur(22)))
+        mask = Image.new("L", shot.size, 0)
+        ImageDraw.Draw(mask).rounded_rectangle((0, 0, width - 1, height - 1), radius=36, fill=255)
+        image.paste(shot, (left, top), mask)
+        ImageDraw.Draw(image).rounded_rectangle((left, top, left + width - 1, top + height - 1), radius=36, outline=(90, 98, 106, 255), width=2)
+        image.convert("RGB").save(os.path.join(OUT, f"listing-{index}.png"))
+
+
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     launcher_icons()
     splash_images()
     play_icon()
     feature_graphic()
+    listing_shots()
     for name in sorted(os.listdir(OUT)):
         with Image.open(os.path.join(OUT, name)) as im:
             print(name, im.size)
