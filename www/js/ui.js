@@ -372,6 +372,7 @@ function settingsModal() {
   const speed = storage.get("wuxia-speed") ?? "18";
   const font = storage.get("wuxia-font") ?? "normal";
   const option = (value, label, current) => `<option value="${value}"${value === current ? " selected" : ""}>${label}</option>`;
+  // 안드로이드의 파일 앱은 기록 파일의 종류를 다르게 알리기도 해서 고를 때 거르지 않는다. 가져올 때 내용을 검사한다
   return modalShell("settings-modal", "설정", `
     <div class="setting-row"><label for="set-volume">배경 음악</label>
       <input type="range" id="set-volume" min="0" max="100" step="5" value="${getVolume()}"></div>
@@ -384,13 +385,14 @@ function settingsModal() {
     ${installPrompt ? `<div class="setting-row"><span>앱처럼 쓰기</span><button class="mini-btn" data-act="install">홈 화면에 추가</button></div>` : ""}
     <div class="setting-row"><span>기록 옮기기<br><small class="muted">카르마, 강호록, 진행 중인 달을 파일로</small></span>
       <span class="setting-buttons"><button class="mini-btn" data-act="export">내보내기</button>
-      <label class="mini-btn file-btn">가져오기<input type="file" id="import-file" accept=".json,application/json"></label></span></div>
+      <label class="mini-btn file-btn">가져오기<input type="file" id="import-file"${shell?.kind === "android" ? "" : ' accept=".json,application/json"'}></label></span></div>
     <div class="setting-row"><label for="set-guide">강호행 시작 때 안내문 보기</label>
       <input type="checkbox" id="set-guide" class="toggle" ${storage.get("wuxia-show-guide") === "off" ? "" : "checked"}></div>
     <div class="setting-row"><span>입문서</span><button class="mini-btn" data-act="open" data-modal="help-modal">보기</button></div>
     ${ui.notice ? `<p class="market-message">${esc(ui.notice)}</p>` : ""}
     ${game.active && game.player.alive ? `<div class="setting-row danger-row"><span>이번 강호행 포기<br><small class="muted">카르마와 강호록은 남습니다</small></span>
-      <button class="mini-btn danger-mini" data-act="open" data-modal="reset-modal">포기하기</button></div>` : ""}`);
+      <button class="mini-btn danger-mini" data-act="open" data-modal="reset-modal">포기하기</button></div>` : ""}
+    ${ui.appVersion ? `<p class="section-note app-version">강호행 판 ${esc(ui.appVersion)}</p>` : ""}`);
 }
 
 // ---------- 메인 화면 ----------
@@ -1709,6 +1711,8 @@ export function installInput() {
   });
 
   // 앱의 뒤로 가기: 크게 본 그림과 열린 창을 차례로 닫고, 강호행 중이면 떠날지 묻는다
+  // 앱 안이면 판 번호를 설정 아래에 적는다. 문의할 때 어느 판인지 알 수 있게 한다
+  shell?.version?.().then((version) => { ui.appVersion = version; render(); }).catch(() => {});
   shell?.onBack(() => {
     if (closeZoom()) return;
     if (topModal()) { closeModal(); return; }

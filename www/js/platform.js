@@ -4,5 +4,6 @@
 //   onBack(handler)                       시스템 뒤로 가기
 //   onActive(handler)                     앱이 앞으로 오거나(true) 뒤로 갈 때(false), 없어도 된다
 //   close()                               앱 닫기
+//   version()                             앱의 판 번호, 없어도 된다
 //   saveFile(fileName, text)              기록 파일 남기기, 사용자가 그만두면 false
 export const shell = globalThis.AppShell || null;
