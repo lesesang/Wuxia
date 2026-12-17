@@ -387,7 +387,7 @@
             "effects": {
               "battle": "낭인",
               "spar": true,
-              "foe": "떠돌이 무사 하진",
+              "foe": "떠돌이 무사 경진",
               "foe_line": "\"부디 사정 두지 마십시오.\"",
               "stats": {
                 "martial": 2

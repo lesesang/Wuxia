@@ -354,7 +354,7 @@ export const fameRankChanged = (player, before, after) =>
   (fameRank(player, before) !== fameRank(player, after) ? fameRank(player, after) : null);
 
 /**
- * 강호에서 불리는 별호. 앞글자는 성향과 그 깊이, 출신에서, 뒷글자는 주무공 계열과 명성에서 온다.
+ * 강호에서 불리는 별호. 앞글자는 성향과 그 깊이, 출신과 이름에서, 뒷글자는 주무공 계열과 명성에서 온다.
  * 이름이 알려지기 전에는 별호가 없다.
  */
 export function byname(player) {
@@ -370,7 +370,9 @@ function bynameOf(player) {
   const category = player.bestSkill()?.category || "맨손";
   const rank = player.fame < 200 ? 0 : player.fame < 500 ? 1 : 2;
   const home = names.origin_prefix[player.originKey];
-  const seed = [...player.origin].reduce((total, c) => total + c.codePointAt(0), 0);
+  // 같은 출신이라도 사람마다 다르게 불린다
+  const who = `${player.origin}${player.person?.surname ?? ""}${player.person?.given ?? ""}`;
+  const seed = [...who].reduce((total, c) => total + c.codePointAt(0), 0);
   const prefixes = names.prefix[side][depth] ?? names.prefix[side][0];
   // 깊이 물들기 전에는 집안의 이름으로 불리기도 한다
   const suffix = ((names.suffix[side] ?? names.suffix.중립)[category] ?? names.suffix.중립.맨손)[rank];
