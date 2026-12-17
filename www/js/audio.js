@@ -1,5 +1,6 @@
 // BGM: 음원 파일 없이 오음계 가락을 즉석에서 연주한다. 설정은 기기에 남는다.
 import { storage } from "./storage.js";
+import { shell } from "./platform.js";
 
 const SCALES = {
   calm: [196, 220, 261.6, 293.7, 329.6, 392, 440, 523.3],
@@ -82,13 +83,17 @@ export function setMood(next) { mood = next; }
 export function installMusicTriggers() {
   document.addEventListener("pointerdown", startMusic, { once: true });
   document.addEventListener("keydown", startMusic, { once: true });
-  // 앱이 뒤로 가면 소리를 멈춘다
-  document.addEventListener("visibilitychange", () => {
-    if (document.hidden) {
+  // 앱이 뒤로 가면 소리를 멈추고 돌아오면 다시 낸다
+  const onActive = (active) => {
+    if (!active) {
       stopMusic();
       ctx?.suspend();
-    } else {
+    } else if (ctx) {
+      // 한 번이라도 소리를 낸 뒤에만 다시 켠다. 그 전에는 첫 입력이 켠다
       startMusic();
     }
-  });
+  };
+  document.addEventListener("visibilitychange", () => onActive(!document.hidden));
+  // 화면이 가려졌다는 알림이 늦거나 없는 앱 껍데기도 있어 앱이 알려 주는 것도 받는다
+  shell?.onActive?.(onActive);
 }

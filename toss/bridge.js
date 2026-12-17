@@ -1,4 +1,4 @@
-// 게임이 쓰는 토스 기능만 골라 globalThis.TossBridge로 내놓는다. build.mjs가 하나의 스크립트로 묶는다.
+// 게임이 쓰는 토스 기능만 골라 globalThis.AppShell로 내놓는다(www/js/platform.js). build.mjs가 하나의 스크립트로 묶는다.
 import { Screen, Storage, File, graniteEvent } from "@apps-in-toss/web-framework";
 
 function toBase64(text) {
@@ -13,7 +13,8 @@ const safe = (fn) => (...args) => {
   try { return Promise.resolve(fn(...args)); } catch (error) { return Promise.reject(error); }
 };
 
-globalThis.TossBridge = {
+globalThis.AppShell = {
+  kind: "toss",
   storage: {
     get: safe((key) => Storage.getItem(key)),
     set: safe((key, value) => Storage.setItem(key, value)),

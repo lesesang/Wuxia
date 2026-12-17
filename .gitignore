@@ -1,7 +1,10 @@
 .venv/
 node_modules/
-android/
-ios/
+/android/
+/ios/
 __pycache__/
 toss/dist/
 *.ait
+play/web/
+*.jks
+*.keystore
