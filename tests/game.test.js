@@ -5382,6 +5382,14 @@ test("모든 적과 동료, 출신에 그림이 있고 연결된 그림 파일�
   for (const key of Object.keys(DB.enemies)) assert.ok(DB.art.enemy[key] && has(DB.art.enemy[key]), key);
   for (const key of Object.keys(DB.companions)) assert.ok(has(DB.art.companion[key]), key);
   for (const path of Object.values(DB.art.foe)) assert.ok(has(path), path);
+  // 사건 상대의 이름을 바꾸면 그림 연결도 함께 바꾼다. 쓰이지 않는 이름이 남으면 그림이 끊긴 것이다
+  const foes = new Set();
+  const walk = (o) => {
+    if (Array.isArray(o)) o.forEach(walk);
+    else if (o && typeof o === "object") for (const [k, v] of Object.entries(o)) (k === "foe" && typeof v === "string" ? foes.add(v) : walk(v));
+  };
+  for (const key of Object.keys(DB)) if (key.startsWith("events")) walk(DB[key]);
+  for (const name of Object.keys(DB.art.foe)) assert.ok(foes.has(name), `그림 연결만 남은 이름: ${name}`);
   for (const [, path] of DB.art.npc) assert.ok(has(path), path);
   for (const [, name] of DB.art.scene) assert.ok(has(`b/${name}`), name);
   for (const [key, o] of Object.entries(DB.origins.origins)) {
