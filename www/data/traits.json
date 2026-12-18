@@ -2427,29 +2427,25 @@
         "type": "battle_buff",
         "trigger": "on_battle_start",
         "stat": "external",
-        "amount": 150,
-        "temporary": true
+        "amount": 150
       },
       {
         "type": "battle_buff",
         "trigger": "on_battle_start",
         "stat": "internal",
-        "amount": 150,
-        "temporary": true
+        "amount": 150
       },
       {
         "type": "battle_buff",
         "trigger": "on_battle_start",
         "stat": "martial",
-        "amount": 150,
-        "temporary": true
+        "amount": 150
       },
       {
         "type": "battle_buff",
         "trigger": "on_battle_start",
         "stat": "mind",
-        "amount": 150,
-        "temporary": true
+        "amount": 150
       },
       {
         "type": "battle_buff",
