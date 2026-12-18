@@ -19,18 +19,15 @@ function unmetReason(player, requires) {
   if (r.manor !== undefined && !hasManor(player, r.manor)) return "장원에 그만한 채가 없다";
   // 깊은 강호에서만 일어나는 일이 있다
   if (r.difficulty_min && difficultyRank(player.difficulty) < difficultyRank(r.difficulty_min)) return "이 강호에서는 일어나지 않는 일이다";
-  if (r.difficulty_max && difficultyRank(player.difficulty) > difficultyRank(r.difficulty_max)) return "이 강호에서는 일어나지 않는 일이다";
   if (r.not_origin?.includes(player.originKey)) return "그곳과는 씻지 못할 원한이 있다";
   if (r.no_dominant && player.dominantAlignment()) return "이미 한 길에 들어섰다";
   if (r.not_dominant?.includes(player.dominantAlignment())) return "그 길에는 어울리지 않는다";
   if (r.dominant_in && !r.dominant_in.includes(player.dominantAlignment())) return "그 길이 아니다";
   if (r.flag && !player.hasFlag(r.flag)) return "아직 인연이 닿지 않았다";
   if (r.after && !player.seenEvents.includes(r.after)) return "앞선 일이 아직 없었다";
-  if (r.flag_any && !r.flag_any.some((f) => player.hasFlag(f))) return "아직 그런 일이 없었다";
   if (r.not_flag && [].concat(r.not_flag).some((f) => player.hasFlag(f))) return "이미 지나간 일이다";
   if (r.not_slain && player.slain.includes(r.not_slain)) return "이미 지나간 일이다";
   if (r.slain && !player.slain.includes(r.slain)) return "아직 일어나지 않은 일이다";
-  if (r.not_chain && player.chains.some((c) => c.id === r.not_chain)) return "다른 일이 한창이다";
   if (r.any_flag && !r.any_flag.some((f) => player.hasFlag(f))) return "아직 인연이 닿지 않았다";
   if (r.min_silver && player.silver < r.min_silver) return `은자 ${r.min_silver} 필요`;
   if (r.realm_min && realmIndex(player.realm) < realmIndex(r.realm_min)) return `${r.realm_min} 이상 필요`;
@@ -815,8 +812,6 @@ export function applyEffects(player, effects) {
     if (!known) summary.push(`새 무공 ${skill.name}`);
     summary.push(...messages);
   }
-
-  if (effects.main_skill && player.hasSkill(effects.main_skill)) player.mainSkill = effects.main_skill;
 
   if (effects.random_skill) {
     const skill = randomBookSkill(player, effects.random_skill.max_grade);
