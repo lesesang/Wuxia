@@ -1,5 +1,5 @@
 // 자질, 출신, 무기 계열, 성향별 격파율을 잰다. 외전 출신은 그 출신의 결말로 끝맺은 판을 격파로 센다.
-//   node tools/balance_report.js 150 [자질|출신|계열|성향|곡선]
+//   node tools/balance_report.js 150 [자질|출신|계열|성향|기틀|네기량]
 import { readFile } from "node:fs/promises";
 import { pickArts } from "./arts.js";
 import { DB, loadData } from "../www/js/data.js";
@@ -137,8 +137,4 @@ if (!part || part === "계열") {
 }
 if (!part || part === "성향") {
   for (const side of ["정도", "사도", "마도"]) show(side, rate(count, { side }));
-}
-if (!part || part === "곡선") {
-  const levels = [["기본", {}]];
-  for (const [name, o] of levels) show(name, rate(count, o));
 }

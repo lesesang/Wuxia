@@ -1,6 +1,6 @@
 # 화면 문장의 규칙과 세계관의 이름을 훑는다. 걸린 것이 없으면 "깨끗"을 찍는다.
 #   python3 tools/check/text_rules.py [보여 줄 개수]
-# 장식 부호와 이모티콘, 대사 밖의 느낌표, 현대어와 게임 용어, 플레이어의 병기를 칼이나 검으로 단정하는 말,
+# 장식 부호와 이모티콘, 한자, 대사 밖의 느낌표, 현대어와 게임 용어, 플레이어의 병기를 칼이나 검으로 단정하는 말,
 # 다른 사람이 같은 이름을 쓰는 곳, 길에서 나오는 적의 이름을 사건 인물이 그대로 쓰는 곳을 찾는다.
 import collections, glob, json, os, re, sys
 
@@ -32,6 +32,8 @@ MY_BLADE = r"(?<![가-힣])(내 검(?![은을이]? ?(패|술))|내 칼(?!자국)
 for where, t in texts():
     if re.search(r"[「」『』·—–…]", t): found["장식 부호"].append((where, t))
     if re.search(r"[\U0001F300-\U0001FAFF☀-⛿✀-➿]", t): found["이모티콘"].append((where, t))
+    # 게임 글꼴에는 한자가 없다(tools/build_assets.py). 한자는 우리말로 풀어 쓴다
+    if re.search(r"[\u3400-\u4dbf\u4e00-\u9fff]", t): found["한자"].append((where, t))
     if "!" in re.sub(r'"[^"]*"', "", t): found["대사 밖의 느낌표"].append((where, t))
     if re.search(MODERN, t): found["현대어와 게임 용어"].append((where, t))
     if "부활" in t: found["부활"].append((where, t))
