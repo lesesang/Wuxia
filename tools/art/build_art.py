@@ -89,6 +89,21 @@ NPC = [
     ("흉터 읽는 의원", "c/의원", "t"), ("의원의 이름", "c/의원", "t"),
 ]
 
+# 화첩에 적을 사람의 이름. 없으면 그 그림을 찾는 첫 이름(제목으로만 찾는 것은 뒤로)을 쓴다
+NPC_NAME = {
+    "p/혈불사도명": "혈불 사도명", "p/무림맹주": "무림맹주 하후창", "p/매화노검": "매화노검 백송", "p/쇄혼도위극": "쇄혼도 위극",
+    "c/각명대사": "각명대사", "c/설백": "백호 설백", "p/초출사부": "사부", "c/서생": "서생", "c/의원": "의원",
+}
+
+
+def npc_names():
+    names = {}
+    for entry in NPC:
+        name, p, title_only = entry[0], entry[1], len(entry) > 2
+        if p not in names or (names[p][1] and not title_only): names[p] = (name, title_only)
+    return {p: NPC_NAME.get(p, name) for p, (name, _) in names.items()}
+
+
 # 사건의 제목과 글에 나오는 말로 배경을 고른다. 앞에 있는 것이 먼저다
 SCENE = [
     (["천마봉 정상", "옥좌", "결전"], "천마봉_정상"), (["천마봉"], "천마봉"), (["피 연못", "피연못", "혈지"], "피연못"),
@@ -142,7 +157,7 @@ def main():
     for _, name in scenes:
         assert have("b", name), name
     out = {
-        "enemy": enemy, "foe": foe, "companion": companion, "npc": NPC, "scene": scenes,
+        "enemy": enemy, "foe": foe, "companion": companion, "npc": NPC, "npc_name": npc_names(), "scene": scenes,
         "action": ACTION, "chapter": CHAPTER,
     }
     with open(os.path.join(DATA, "art.json"), "w", encoding="utf-8") as f:

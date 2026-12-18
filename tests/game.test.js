@@ -5392,3 +5392,14 @@ test("모든 적과 동료, 출신에 그림이 있고 연결된 그림 파일�
     for (const g of o.gender ? [o.gender === "여" ? "녀" : "남"] : ["남", "녀"]) assert.ok(has(`p/${key}_${g}`), `${key}_${g}`);
   }
 });
+
+test("화첩에는 사건에서 만난 사람이 이름과 함께 모인다", async () => {
+  const { npcPortrait } = await import("../www/js/art.js");
+  const meet = (key) => npcPortrait(DB.events[key].title, DB.events[key].text);
+  assert.equal(meet("길의원_첫만남").name, "소연화");
+  assert.equal(meet("시작_병기고").name, "사부");
+  assert.equal(meet("호적_둘째").name, "위무결");
+  assert.equal(meet("첫살인"), null);
+  // 화첩의 이름은 그림마다 하나씩 있다
+  for (const [, path] of DB.art.npc) assert.ok(DB.art.npc_name[path], path);
+});
