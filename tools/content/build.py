@@ -1,6 +1,6 @@
 import os
 ROOT=os.path.abspath(os.path.join(os.path.dirname(__file__),"..",".."))
-import json, subprocess, sys
+import json, sys
 sys.path.insert(0,'.')
 import dsl
 for m in ['s1','s2','s3','s4','s5','s6']: __import__(m)
@@ -19,7 +19,6 @@ D=os.path.join(ROOT,'www','data','')
 def load(n): return json.load(open(D+n+'.json'))
 def save(n,d):
     with open(D+n+'.json','w') as f: f.write(json.dumps(d,ensure_ascii=False,indent=2)+'\n')
-def orig(n): return json.loads(subprocess.check_output(['git','-C',ROOT,'show','HEAD:www/data/'+n+'.json']))
 # 그 사람 본인과 맞서는 선택지는 그 사람이 살아 있을 때만 열린다
 def _own(node):
     if isinstance(node,dict):
@@ -60,7 +59,8 @@ _h=O['origins']['외전혈승']; _h['end_turn']=120; _h['goal']='혈교의 순�
 # side.py로 만들지 않은 외전 출신 가운데 그 소속에 몸담은 채 시작하는 출신
 for _k,_s in {'외전빙궁':'빙궁','외전야수':'야수궁','외전당가':'당가','외전살막':'살막','외전혈승':'혈교'}.items(): O['origins'][_k]['sect']=_s
 import sect_life as _sl
-for _k,_a in {'외전빙궁':'문파대사_빙궁','외전야수':'문파대사_야수궁', **_sl.AFFAIR_SKIP}.items():
+# 외전빙궁은 곤륜의 찻자리(외전빙궁_3)를 직접 겪으므로 길에서 그 소문을 다시 만나지 않는다
+for _k,_a in [('외전빙궁','문파대사_빙궁'),('외전빙궁','문파대사_곤륜'),('외전야수','문파대사_야수궁'), *_sl.AFFAIR_SKIP.items()]:
     if _a not in O['origins'][_k].setdefault('skip',[]): O['origins'][_k]['skip'].append(_a)
 for k,v in {"외전빙궁":["북해고수"],"외전매화":["십대고수"],"외전수로":["수적두목"],"외전야수":["천마사냥개","남만술사","백액호","금안조","철갑현귀","불가사리","천년백사"],"외전혈승":["마교심판자","혈교우호법"]}.items(): O['origins'][k]['shun']=v
 # 출신마다 시작 성향과 출신의 보정. 소속의 보정은 두지 않는다

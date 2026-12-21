@@ -2,7 +2,7 @@
 #   python3 tools/check/unused.py
 import os
 os.chdir(os.path.abspath(os.path.join(os.path.dirname(__file__),"..","..")))
-import re,sys,glob
+import re,glob
 found=0
 for fn in sorted(glob.glob('www/js/*.js')+glob.glob('tools/*.js')+glob.glob('tests/*.js')):
     s=open(fn).read()

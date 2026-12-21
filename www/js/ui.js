@@ -198,7 +198,7 @@ function codexRows(tab, meta) {
   }
   return {
     total: meta.total_runs, filterLabel: "", filters: [], empty: "강호행을 끝내면 이곳에 기록됩니다.",
-    note: `끝낸 강호행 ${meta.total_runs}회, 천마 격파 ${meta.total_wins || 0}회, 가장 오래 간 달 ${meta.best_turn || 0}달`,
+    note: `끝낸 강호행 ${meta.total_runs}회, 천마 격파 ${meta.total_wins || 0}회, 가장 길었던 강호행 ${meta.best_turn || 0}달`,
     rows: meta.runs.map((r, i) => ({ key: i, name: DB.endings.titles[r.ending] || r.ending, meta: `${r.difficulty && r.difficulty !== DEFAULT_DIFFICULTY ? `${DB.difficulty.levels[r.difficulty]?.name ?? ""}, ` : ""}${r.origin}, ${r.realm}, ${r.title}`, desc: `${r.turn}달까지 진행, ${r.kills}명 처치`, cats: [] })),
   };
 }

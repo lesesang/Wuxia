@@ -3673,6 +3673,19 @@ test("이어지는 일의 비무에서 지면 그 일이 어그러지고 이기�
   assert.equal(run(true).chains.length, 1);
 });
 
+test("심법의 묘리 글은 싸움에서 늘 흐르는 절반의 값을 적는다", () => {
+  // battle.js는 심법의 회복, 호신, 흡수, 되돌리기를 절반(버림)만 늘 흐르게 한다
+  for (const [k, s] of Object.entries(DB.skills)) {
+    if (s.type !== "심공" || !s.gimmick) continue;
+    for (const key of ["regen", "regen_qi", "guard", "lifesteal_buff", "reflect"]) {
+      const v = s.gimmick[key]?.percent;
+      if (v === undefined) continue;
+      const half = key.startsWith("regen") ? Math.max(1, Math.floor(v / 2)) : Math.floor(v / 2);
+      assert.ok(s.gimmick.text.includes(halpun(half)), `${k}의 ${key}는 ${halpun(half)}: ${s.gimmick.text}`);
+    }
+  }
+});
+
 test("상승 이상의 무공에만 묘리가 드러나고 모든 무공에 묘리가 있다", () => {
   for (const [k, s] of Object.entries(DB.skills)) assert.ok(s.gimmick?.name && s.gimmick?.text, k);
   const low = new Skill("매화검법");
