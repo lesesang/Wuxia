@@ -3,7 +3,7 @@
 import json, sys, os
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from shop_value import value, VALUE
+from shop_value import value
 D = os.path.join(HERE, "..", "..", "www", "data", "")
 T = json.load(open(D + "traits.json")); K = json.load(open(D + "karma.json"))
 
@@ -47,6 +47,8 @@ def sentence(effects):
     ps = [phrase(e) for e in effects]
     out = []
     for i, s in enumerate(ps):
+        if i < len(ps) - 1 and s.endswith(" 시작한다") and ps[i + 1].endswith(" 시작한다"):
+            out.append(s[: -len(" 시작한다")] + ","); continue  # 시작하고 ... 시작한다가 겹치지 않게
         if i < len(ps) - 1:
             for a, b in JOIN:
                 if s.endswith(a): s = s[: -len(a)] + b; break

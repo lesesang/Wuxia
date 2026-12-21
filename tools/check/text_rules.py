@@ -1,6 +1,6 @@
 # 화면 문장의 규칙과 세계관의 이름을 훑는다. 걸린 것이 없으면 "깨끗"을 찍는다.
 #   python3 tools/check/text_rules.py [보여 줄 개수]
-# 장식 부호와 이모티콘, 대사 밖의 느낌표, 현대어와 게임 용어, 플레이어의 병기를 칼이나 검으로 단정하는 말,
+# 장식 부호와 이모티콘, 한자, 대사 밖의 느낌표, 현대어와 게임 용어, 플레이어의 병기를 칼이나 검으로 단정하는 말,
 # 다른 사람이 같은 이름을 쓰는 곳, 길에서 나오는 적의 이름을 사건 인물이 그대로 쓰는 곳을 찾는다.
 import collections, glob, json, os, re, sys
 
@@ -32,6 +32,8 @@ MY_BLADE = r"(?<![가-힣])(내 검(?![은을이]? ?(패|술))|내 칼(?!자국)
 for where, t in texts():
     if re.search(r"[「」『』·—–…]", t): found["장식 부호"].append((where, t))
     if re.search(r"[\U0001F300-\U0001FAFF☀-⛿✀-➿]", t): found["이모티콘"].append((where, t))
+    # 게임 글꼴에는 한자가 없다(tools/build_assets.py). 한자는 우리말로 풀어 쓴다
+    if re.search(r"[\u3400-\u4dbf\u4e00-\u9fff]", t): found["한자"].append((where, t))
     if "!" in re.sub(r'"[^"]*"', "", t): found["대사 밖의 느낌표"].append((where, t))
     if re.search(MODERN, t): found["현대어와 게임 용어"].append((where, t))
     if "부활" in t: found["부활"].append((where, t))
@@ -75,7 +77,7 @@ by = collections.defaultdict(set)
 for n in names | {x for _, x, _ in foes}:
     w = n.split()
     if len(w) >= 2 and re.fullmatch("[가-힣]{2,3}", w[-1]) and re.fullmatch("[가-힣]{2,4}", w[-2]): by[w[-1]].add(" ".join(w[-2:]))
-GENERIC = {"두목", "호위", "무리", "왈패", "자객", "대장", "무사", "무인", "사내", "도적", "산적", "협객", "낭인", "도사", "혈승", "척살조", "호교대", "그림자", "칼잡이", "패거리", "사냥꾼", "표사", "표두", "도둑", "사기꾼", "졸개들", "겁화대", "적수대", "순찰조", "연락책", "복면인", "척후조", "흑기대", "혈계승", "탁발승", "고수", "설표", "호랑이", "왕지네", "표적", "진인", "사태", "백호"}
+GENERIC = {"두목", "호위", "무리", "왈패", "자객", "대장", "무사", "무인", "사내", "도적", "산적", "협객", "낭인", "도사", "혈승", "척살조", "호교대", "그림자", "칼잡이", "패거리", "사냥꾼", "표사", "표두", "도둑", "사기꾼", "졸개들", "무사들", "겁화대", "적수대", "순찰조", "연락책", "복면인", "척후조", "흑기대", "혈계승", "탁발승", "고수", "설표", "호랑이", "왕지네", "표적", "진인", "사태", "백호"}
 for given, fulls in sorted(by.items()):
     if len(fulls) > 1 and given not in SAME and given not in GENERIC:
         found["같은 이름을 다른 사람이 씀"].append((given, ", ".join(sorted(fulls))))
