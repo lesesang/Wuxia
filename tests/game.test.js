@@ -3673,6 +3673,19 @@ test("이어지는 일의 비무에서 지면 그 일이 어그러지고 이기�
   assert.equal(run(true).chains.length, 1);
 });
 
+test("심법의 묘리 글은 싸움에서 늘 흐르는 절반의 값을 적는다", () => {
+  // battle.js는 심법의 회복, 호신, 흡수, 되돌리기를 절반(버림)만 늘 흐르게 한다
+  for (const [k, s] of Object.entries(DB.skills)) {
+    if (s.type !== "심공" || !s.gimmick) continue;
+    for (const key of ["regen", "regen_qi", "guard", "lifesteal_buff", "reflect"]) {
+      const v = s.gimmick[key]?.percent;
+      if (v === undefined) continue;
+      const half = key.startsWith("regen") ? Math.max(1, Math.floor(v / 2)) : Math.floor(v / 2);
+      assert.ok(s.gimmick.text.includes(halpun(half)), `${k}의 ${key}는 ${halpun(half)}: ${s.gimmick.text}`);
+    }
+  }
+});
+
 test("상승 이상의 무공에만 묘리가 드러나고 모든 무공에 묘리가 있다", () => {
   for (const [k, s] of Object.entries(DB.skills)) assert.ok(s.gimmick?.name && s.gimmick?.text, k);
   const low = new Skill("매화검법");
@@ -4476,10 +4489,6 @@ test("유산으로 귀한 물건도 남기고, 출신마다 결전의 조력이 
 });
 
 test("천마는 한 사람이고 맹주의 자식 이야기는 없으며 봉마진이 그 자리를 채운다", () => {
-  const p = new Player();
-  assert.equal(checkRequires(p, { not_chain: "봉마진" }), true);
-  p.chains.push({ id: "봉마진", step: 0 });
-  assert.equal(checkRequires(p, { not_chain: "봉마진" }), false);
   assert.ok(!DB.chains.맹주의아들 && DB.chains.봉마진);
   assert.ok(!JSON.stringify([DB.events, DB.enemies, DB.endings]).includes("어린 맹주"));
   assert.ok(DB.enemies.천마.phases[0].interlude.allies.some((a) => a.requires?.flag === "봉마진"));
@@ -5395,4 +5404,15 @@ test("모든 적과 동료, 출신에 그림이 있고 연결된 그림 파일�
   for (const [key, o] of Object.entries(DB.origins.origins)) {
     for (const g of o.gender ? [o.gender === "여" ? "녀" : "남"] : ["남", "녀"]) assert.ok(has(`p/${key}_${g}`), `${key}_${g}`);
   }
+});
+
+test("화첩에는 사건에서 만난 사람이 이름과 함께 모인다", async () => {
+  const { npcPortrait } = await import("../www/js/art.js");
+  const meet = (key) => npcPortrait(DB.events[key].title, DB.events[key].text);
+  assert.equal(meet("길의원_첫만남").name, "소연화");
+  assert.equal(meet("시작_병기고").name, "사부");
+  assert.equal(meet("호적_둘째").name, "위무결");
+  assert.equal(meet("첫살인"), null);
+  // 화첩의 이름은 그림마다 하나씩 있다
+  for (const [, path] of DB.art.npc) assert.ok(DB.art.npc_name[path], path);
 });

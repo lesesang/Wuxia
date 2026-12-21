@@ -23,7 +23,7 @@ def fixed_tail(ph):
     return outs is not None and len({tail(o) for o in outs})==1
 finds=collections.defaultdict(list)
 # 화면에 나오지 않는 이름표(깃발, 키, 조건의 목록)는 문장으로 보지 않는다
-NOT_TEXT={'flags','lose_flags','not_flag','any_flag','flag_any','skip','shun','not_origin','not_sect','sect_any','traits','dominant_in','not_dominant',
+NOT_TEXT={'flags','lose_flags','not_flag','any_flag','skip','shun','not_origin','not_sect','traits','dominant_in','not_dominant',
           'keys','order','side_order','tags','chapters','unlocked','requires','origin','sect','items','skills','gear','enemies','foes','allies_keys','content','upgrades'}
 def walk(o,path,f,parent=None):
     if isinstance(o,dict):

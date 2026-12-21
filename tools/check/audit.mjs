@@ -18,12 +18,11 @@ function scan(n,w){
   for(const[k,v]of Object.entries(n)){
     if(k==="flags"&&Array.isArray(v))v.forEach(f=>add(setFlags,f,w));
     if(k==="flag"&&typeof v==="string")add(useFlags,v,w);
-    if(k==="no_flag"&&typeof v==="string")add(useFlags,v,w);
-    if(k==="flags_any"||k==="flags_all"){(v||[]).forEach(f=>add(useFlags,f,w))}
+    if(k==="not_flag"||k==="any_flag")[].concat(v||[]).forEach(f=>add(useFlags,f,w));
     if(k==="trait"&&typeof v==="string"&&!DB.traits[v])probs.push(["없는 자질",v,w]);
     if(k==="origin"&&typeof v==="string"&&!DB.origins.origins[v]&&!["origin"].includes(v))probs.push(["없는 출신",v,w]);
     if((k==="skill"||k==="no_skill")&&typeof v==="string"&&!DB.skills[v])probs.push(["없는 무공",v,w]);
-    if((k==="item"||k==="equip"||k==="consume_item"||k==="has_item")&&typeof v==="string"&&!DB.market[v])probs.push(["없는 물건",k,v,w]);
+    if((k==="item"||k==="equip"||k==="consume_item")&&typeof v==="string"&&!DB.market[v])probs.push(["없는 물건",k,v,w]);
     if(k==="battle"&&typeof v==="string"&&!DB.enemies[v])probs.push(["없는 적",v,w]);
     if(k==="unlocked"&&!DB.karma.content[v])probs.push(["없는 인연",v,w]);
     scan(v,w);

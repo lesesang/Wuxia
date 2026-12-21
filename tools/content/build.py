@@ -1,6 +1,6 @@
 import os
 ROOT=os.path.abspath(os.path.join(os.path.dirname(__file__),"..",".."))
-import json, subprocess, sys
+import json, sys
 sys.path.insert(0,'.')
 import dsl
 for m in ['s1','s2','s3','s4','s5','s6']: __import__(m)
@@ -19,7 +19,6 @@ D=os.path.join(ROOT,'www','data','')
 def load(n): return json.load(open(D+n+'.json'))
 def save(n,d):
     with open(D+n+'.json','w') as f: f.write(json.dumps(d,ensure_ascii=False,indent=2)+'\n')
-def orig(n): return json.loads(subprocess.check_output(['git','-C',ROOT,'show','HEAD:www/data/'+n+'.json']))
 # 그 사람 본인과 맞서는 선택지는 그 사람이 살아 있을 때만 열린다
 def _own(node):
     if isinstance(node,dict):
@@ -57,10 +56,11 @@ for k in O['side_order']: O['origins'][k]['cost']=60
 O['origins']['외전매화']['chapters']['2']['desc']='스승이 떠나온 화산 본산에서 스승의 젊은 날을 듣는다.'
 O['origins']['외전매화'].update(sect="화산",skip=["문파대사_화산"],desc="화산의 속가 매화검수이자 천하십대고수 매화노검 백송이 산을 떠나기 전 마지막으로 거둔 제자. 화산 뒷산 스승의 초막에서 매화검법과 스승의 검을 함께 받아 일류에 올랐다. 스승은 명부의 열째 자리를 비우고 편지 한 장 없이 사라졌다.")
 _h=O['origins']['외전혈승']; _h['end_turn']=120; _h['goal']='혈교의 순례승으로 개조의 의지를 거두어 혈마가 깨어나는 강림의 밤을 열고, 죽 한 그릇의 값을 마저 치른다'; _h['goal_short']='값을 치르는 날'; _h['chapters']['4']['desc']='빼앗긴 그릇을 되찾는 싸움. 그리고 강림의 밤.'; _h['chapters']['5']['desc']='혈마신교의 강호다. 죽 한 그릇의 값이 아직 남았다.'
-# 빙궁의 직전 제자와 야수궁에서 자란 아이는 그 소속에 몸담은 채 시작한다
-O['origins']['외전빙궁']['sect']='빙궁'; O['origins']['외전야수']['sect']='야수궁'
+# side.py로 만들지 않은 외전 출신 가운데 그 소속에 몸담은 채 시작하는 출신
+for _k,_s in {'외전빙궁':'빙궁','외전야수':'야수궁','외전당가':'당가','외전살막':'살막','외전혈승':'혈교'}.items(): O['origins'][_k]['sect']=_s
 import sect_life as _sl
-for _k,_a in {'외전빙궁':'문파대사_빙궁','외전야수':'문파대사_야수궁', **_sl.AFFAIR_SKIP}.items():
+# 외전빙궁은 곤륜의 찻자리(외전빙궁_3)를 직접 겪으므로 길에서 그 소문을 다시 만나지 않는다
+for _k,_a in [('외전빙궁','문파대사_빙궁'),('외전빙궁','문파대사_곤륜'),('외전야수','문파대사_야수궁'), *_sl.AFFAIR_SKIP.items()]:
     if _a not in O['origins'][_k].setdefault('skip',[]): O['origins'][_k]['skip'].append(_a)
 for k,v in {"외전빙궁":["북해고수"],"외전매화":["십대고수"],"외전수로":["수적두목"],"외전야수":["천마사냥개","남만술사","백액호","금안조","철갑현귀","불가사리","천년백사"],"외전혈승":["마교심판자","혈교우호법"]}.items(): O['origins'][k]['shun']=v
 # 출신마다 시작 성향과 출신의 보정. 소속의 보정은 두지 않는다

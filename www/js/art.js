@@ -45,12 +45,24 @@ export function turnScene(action, chapter) {
   return backdrop(name);
 }
 
-/** 사건 글에 이름이 나오는 사람의 그림. 제목에서 먼저 찾는다. 셋째 칸이 t면 제목에서만 찾는다 */
+/** 사건 글에 이름이 나오는 사람. 제목에서 먼저 찾는다. 셋째 칸이 t면 제목에서만 찾는다 */
+function npcEntry(title, text) {
+  const list = art().npc || [];
+  return list.find(([name]) => title.includes(name)) || list.find(([name, , only]) => only !== "t" && text.includes(name)) || null;
+}
+
+/** 사건 글에 이름이 나오는 사람의 그림 */
 export function npcOf(title = "", text = "") {
   if (!artOn()) return null;
-  const list = art().npc || [];
-  const found = list.find(([name]) => title.includes(name)) || list.find(([name, , only]) => only !== "t" && text.includes(name));
+  const found = npcEntry(title, text);
   return found ? path(found[1]) : null;
+}
+
+/** 화첩에 모을 사건의 사람. 그림과 화첩에 적을 이름 */
+export function npcPortrait(title = "", text = "") {
+  if (!artOn()) return null;
+  const found = npcEntry(title, text);
+  return found ? { url: path(found[1]), name: art().npc_name?.[found[1]] || found[0] } : null;
 }
 
 /** 조연 그림 하나. 이름은 art/조연의 파일 이름이다 */

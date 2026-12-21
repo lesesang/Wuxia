@@ -1,4 +1,3 @@
-import json
 STORY={}; RANDOM={}; ENDINGS={}; ENEMIES={}
 def O(text, req=None, lead=False, **eff):
     o={"text":text,"effects":eff}

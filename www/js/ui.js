@@ -18,7 +18,7 @@ import { shell } from "./platform.js";
 import { GAME_RATING, ratingText } from "./rating.js";
 import { storage } from "./storage.js";
 import { halpun, josa } from "./josa.js";
-import { artOn, setArt, portraitOf, enemyArt, companionArt, castArt, sceneOf, backdrop, turnScene, npcOf } from "./art.js";
+import { artOn, setArt, portraitOf, enemyArt, companionArt, castArt, sceneOf, backdrop, turnScene, npcOf, npcPortrait } from "./art.js";
 
 const game = new Game();
 const ui = {
@@ -198,7 +198,7 @@ function codexRows(tab, meta) {
   }
   return {
     total: meta.total_runs, filterLabel: "", filters: [], empty: "강호행을 끝내면 이곳에 기록됩니다.",
-    note: `끝낸 강호행 ${meta.total_runs}회, 천마 격파 ${meta.total_wins || 0}회, 가장 오래 간 달 ${meta.best_turn || 0}달`,
+    note: `끝낸 강호행 ${meta.total_runs}회, 천마 격파 ${meta.total_wins || 0}회, 가장 길었던 강호행 ${meta.best_turn || 0}달`,
     rows: meta.runs.map((r, i) => ({ key: i, name: DB.endings.titles[r.ending] || r.ending, meta: `${r.difficulty && r.difficulty !== DEFAULT_DIFFICULTY ? `${DB.difficulty.levels[r.difficulty]?.name ?? ""}, ` : ""}${r.origin}, ${r.realm}, ${r.title}`, desc: `${r.turn}달까지 진행, ${r.kills}명 처치`, cats: [] })),
   };
 }
@@ -220,18 +220,37 @@ function galleryHtml(meta) {
     return (o.gender ? [o.gender] : ["남", "여"]).map((g) => tile(portraitOf(k, g), `${o.name}${o.gender ? "" : g === "남" ? ", 남" : ", 여"}`));
   });
   const seen = new Set();
-  const people = meta.global_codex.filter((k) => DB.enemies[k]).map((k) => {
-    const e = DB.enemies[k];
-    const url = enemyArt({ key: k, name: e.name });
-    if (!url || seen.has(url)) return "";
+  const people = [];
+  const meet = (url, name) => {
+    if (!url || seen.has(url)) return;
     seen.add(url);
-    return tile(url, e.title ? `${e.title} ${e.name}` : e.name);
-  }).filter(Boolean);
+    people.push(tile(url, name));
+  };
+  for (const k of meta.global_codex) {
+    const e = DB.enemies[k];
+    if (e) meet(enemyArt({ key: k, name: e.name }), e.title ? `${e.title} ${e.name}` : e.name);
+  }
+  // 사건에서 만난 사람과 겨룬 상대. 강호록에 남은 본문과 고른 선택으로 찾는다
+  const log = loadEventLog();
   const places = new Map();
   for (const k of meta.known_events) {
     const e = DB.events[k];
-    const url = e && sceneOf(e.title, e.text);
+    if (!e) continue;
+    const url = sceneOf(e.title, e.text);
     if (url && !places.has(url)) places.set(url, e.title);
+    const entry = log[k];
+    for (const text of entry?.texts?.length ? entry.texts : [e.text]) {
+      const person = npcPortrait(e.title, text);
+      if (person) meet(person.url, person.name);
+    }
+    const picked = new Set(Object.keys(entry?.picks || {}));
+    for (const choice of [...e.choices, ...(e.variants || []).flatMap((v) => v.choices || [])]) {
+      if (!picked.has(choice.label)) continue;
+      for (const outcome of choice.outcomes) {
+        const { foe, battle } = outcome.effects || {};
+        if (foe && battle) meet(enemyArt({ key: battle, name: foe }), foe);
+      }
+    }
   }
   const part = (title, items, wide = false) => `<h3 class="gallery-title">${title} <span class="group-count">${items.length}</span></h3>${items.length ? `<div class="gallery${wide ? " wide" : ""}">${items.join("")}</div>` : `<p class="codex-empty">아직 없습니다.</p>`}`;
   return `<p class="codex-meta">그림을 누르면 크게 볼 수 있습니다.</p>${part("출신", heroes)}${part("만난 사람과 짐승", people)}${part("지나온 곳", [...places].map(([url, title]) => tile(url, title)), true)}`;
