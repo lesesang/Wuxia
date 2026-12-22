@@ -1,5 +1,5 @@
 // 브라우저로 게임을 돌려 보는 점검. 오류, 영어 노출, 바깥 요청, 실패한 응답, 가로 넘침을 모으고 화면을 찍는다.
-//   node tools/check/web.mjs <출력 폴더>                     한 판을 끝까지(WEB_STEPS=40이면 마흔 걸음만) 돌며 이어하기, 오프라인, 기록 내보내기, 글자 찍히는 효과까지 본다
+//   node tools/check/web.mjs <출력 폴더>                     한 판을 끝까지(WEB_STEPS=40이면 마흔 걸음만) 돌며 이어하기, 오프라인, 글자 찍히는 효과까지 본다
 //   node tools/check/web.mjs <출력 폴더> shop manor,side     카르마 상점의 칸마다 화면을 찍는다
 // 작은 화면, 가로로 눕힌 화면, 넓은 화면의 첫 화면과 출발 화면도 함께 찍는다.
 import { createRequire } from "node:module";
@@ -132,12 +132,6 @@ try {
     if (await pg.locator("[data-act=continue]").count()) { await pg.tap("[data-act=continue]"); await pg.waitForSelector(".turn-info"); }
     else { await pg.tap("[data-act=setup]"); await pg.tap(".setup-bar .start-btn"); await pg.waitForSelector(".event-title, #help-modal.open"); }
     console.log("오프라인 실행", true); await cx.setOffline(false);
-
-    // 기록 내보내기
-    await pg.reload(); await pg.waitForSelector(".start-btn"); await pg.tap("[data-modal=settings-modal]");
-    const [download] = await Promise.all([pg.waitForEvent("download"), pg.tap("[data-act=export]")]);
-    const saved = join(OUT, download.suggestedFilename()); await download.saveAs(saved);
-    console.log("기록 내보내기", download.suggestedFilename(), Object.keys(JSON.parse(readFileSync(saved, "utf-8"))).join(", "));
 
     // 글자가 찍히는 효과: 달의 기록 줄(data-type)이 기다리면 늘고, 누르면 끝까지 보인다
     const cx3 = await browser.newContext({ viewport: { width: 390, height: 844 } }); const p3 = await cx3.newPage(); watch(p3);

@@ -452,13 +452,13 @@ export function loadCheckpoint() {
 
 export const clearCheckpoint = () => storage.remove(SAVE_KEY);
 
-// ---------- 기록 내보내기와 가져오기 ----------
+// ---------- 구글 계정에 남기는 기록 ----------
 
 export function exportRecords() {
   return JSON.stringify({ format: "wuxia-records", version: 1, legend: loadMeta(), save: loadCheckpoint(), event_log: loadEventLog() }, null, 2);
 }
 
-/** 내보낸 기록 파일을 받는다. 성공하면 true */
+/** 계정에서 불러온 기록을 받는다. 성공하면 true */
 export function importRecords(text) {
   let data;
   try { data = JSON.parse(text); } catch { return false; }
