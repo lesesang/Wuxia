@@ -6,7 +6,7 @@ import { eventView } from "./events.js";
 import { Game } from "./game.js";
 import { bonusFor, equipmentBonus, gearGimmick, itemGrade, itemName, sellableView, stockView } from "./market.js";
 import {
-  buyContent, buildWing, buyGate, sideOpen, manorOpen, refundGate, gateCost, manorLevels, manorSize, buyProvision, buyUpgrade, exportRecords, extraSlots, importRecords, legacyAvailable, legacyPowers, dropLegacy, upgradeLegacy, loadCheckpoint, loadEventLog, loadMeta, nextReward, openLegacy, refundProvision, setUpgradeUse, upgradeUse,
+  buyContent, buildWing, buyGate, sideOpen, manorOpen, refundGate, gateCost, manorLevels, manorSize, buyProvision, buyUpgrade, extraSlots, legacyAvailable, legacyPowers, dropLegacy, upgradeLegacy, loadCheckpoint, loadEventLog, loadMeta, nextReward, openLegacy, refundProvision, setUpgradeUse, upgradeUse,
   toggleContent, unlockOrigin, unlockTrait, upgradeLevel, resetSetupChoices, canLeaveLegacy, sameLegacy, difficultyOpen,
 } from "./meta.js";
 import {
@@ -16,14 +16,14 @@ import {
 import { MAX_TURN } from "./character.js";
 import { shell } from "./platform.js";
 import { storage } from "./storage.js";
-import { cloud, keepLocal, localSummary, removeCloud, restore, saveToCloud, signInCloud } from "./cloud.js";
+import { cloud, keepLocal, removeCloud, restore, signInCloud } from "./cloud.js";
 import { halpun, josa } from "./josa.js";
 import { artOn, setArt, portraitOf, enemyArt, companionArt, castArt, sceneOf, backdrop, turnScene, npcOf, npcPortrait } from "./art.js";
 
 const game = new Game();
 const ui = {
   screen: "title", setupTab: "origin", origin: loadSetup().origin, traits: new Set(loadSetup().traits), difficulty: loadSetup().difficulty,
-  modals: [], popsToIgnore: 0, traitFilter: "전체", codexQuery: "", codexFilter: "전체", codexRead: null, legacy: new Set(), legacyDrop: null, shopGroup: {}, person: loadPerson(), shopTab: "origin", shopFrom: "title", modal: null, tab: "enemies", statusTab: "stats", notice: null, lastTyped: "", bars: null,
+  modals: [], popsToIgnore: 0, traitFilter: "전체", codexQuery: "", codexFilter: "전체", codexRead: null, legacy: new Set(), legacyDrop: null, shopGroup: {}, person: loadPerson(), shopTab: "origin", shopFrom: "title", modal: null, tab: "enemies", statusTab: "stats", lastTyped: "", bars: null,
 };
 let installPrompt = null;
 const app = () => document.getElementById("app");
@@ -403,13 +403,9 @@ function settingsModal() {
       <input type="checkbox" id="set-art" class="toggle" ${artOn() ? "checked" : ""}></div>
     ${installPrompt ? `<div class="setting-row"><span>앱처럼 쓰기</span><button class="mini-btn" data-act="install">홈 화면에 추가</button></div>` : ""}
     ${cloudRow()}
-    <div class="setting-row"><span>기록 옮기기<br><small class="muted">카르마, 강호록, 진행 중인 달을 파일로</small></span>
-      <span class="setting-buttons"><button class="mini-btn" data-act="export">내보내기</button>
-      <label class="mini-btn file-btn">가져오기<input type="file" id="import-file"${shell?.kind === "android" ? "" : ' accept=".json,application/json"'}></label></span></div>
     <div class="setting-row"><label for="set-guide">강호행 시작 때 안내문 보기</label>
       <input type="checkbox" id="set-guide" class="toggle" ${storage.get("wuxia-show-guide") === "off" ? "" : "checked"}></div>
     <div class="setting-row"><span>입문서</span><button class="mini-btn" data-act="open" data-modal="help-modal">보기</button></div>
-    ${ui.notice ? `<p class="market-message">${esc(ui.notice)}</p>` : ""}
     ${game.active && game.player.alive ? `<div class="setting-row danger-row"><span>이번 강호행 포기<br><small class="muted">카르마와 강호록은 남습니다</small></span>
       <button class="mini-btn danger-mini" data-act="open" data-modal="reset-modal">포기하기</button></div>` : ""}
     ${ui.appVersion ? `<p class="section-note app-version">강호행 판 ${esc(ui.appVersion)}</p>` : ""}`)}${cloudModals()}`;
@@ -422,45 +418,54 @@ const when = (at) => {
   const d = new Date(at);
   return `${d.getMonth() + 1}월 ${d.getDate()}일 ${d.getHours()}시 ${String(d.getMinutes()).padStart(2, "0")}분`;
 };
-const recordLine = (r) => `카르마 ${r.karma}, 강호행 ${r.runs}번${r.playing ? ", 진행 중인 강호행 있음" : ""}`;
+const accountName = () => (cloud.name ? `구글 계정 ${esc(cloud.name)}` : "이 구글 계정");
 
 /** 설정의 구글 계정 줄. 앱 안에서 플레이 게임즈를 쓸 수 있을 때만 보인다 */
 function cloudRow() {
   if (!cloud.ready) return "";
+  const note = cloud.note ? `<p class="market-message">${esc(cloud.note)}</p>` : "";
   if (!cloud.signedIn) {
-    return `<div class="setting-row"><span>구글 계정<br><small class="muted">플레이 게임즈로 이어 기록을 계정에 남깁니다</small></span>
-      <button class="mini-btn" data-act="cloud-sign-in"${cloud.busy ? " disabled" : ""}>잇기</button></div>`;
+    return `<div class="setting-row"><span>구글 계정<br><small class="muted">로그인하면 기록이 계정에 저절로 남습니다</small></span>
+      <button class="mini-btn" data-act="cloud-sign-in"${cloud.busy ? " disabled" : ""}>로그인</button></div>${note}`;
   }
-  return `<div class="setting-row"><span>구글 계정${cloud.name ? ` ${esc(cloud.name)}` : ""}<br><small class="muted">마지막으로 남긴 때: ${esc(when(cloud.lastAt))}</small></span>
-      <span class="setting-buttons"><button class="mini-btn" data-act="cloud-save"${cloud.busy ? " disabled" : ""}>지금 남기기</button>
-      <button class="mini-btn" data-act="open" data-modal="cloud-load-modal">불러오기</button>
-      <button class="mini-btn danger-mini" data-act="open" data-modal="cloud-remove-modal">지우기</button></span></div>`;
+  return `<div class="setting-row"><span>${accountName()}<br><small class="muted">마지막으로 남긴 때: ${esc(when(cloud.lastAt))}</small></span>
+      <span class="setting-buttons"><button class="mini-btn" data-act="open" data-modal="cloud-load-modal"${cloud.busy ? " disabled" : ""}>불러오기</button>
+      <button class="mini-btn danger-mini" data-act="open" data-modal="cloud-remove-modal"${cloud.busy ? " disabled" : ""}>지우기</button></span></div>${note}`;
+}
+
+/** 첫 화면의 계정 줄 */
+function cloudTitleLine() {
+  if (!cloud.ready) return "";
+  if (cloud.signedIn) return `<p class="account-line">${accountName()}${cloud.name ? josa(cloud.name, "으로/로") : "으로"} 로그인되어 있습니다</p>`;
+  return `<button class="link-btn account-btn" data-act="cloud-sign-in"${cloud.busy ? " disabled" : ""}>구글 계정으로 로그인</button>
+    ${cloud.note ? `<p class="account-line">${esc(cloud.note)}</p>` : ""}`;
 }
 
 function cloudModals() {
   if (!cloud.ready) return "";
-  const offer = cloud.offer;
-  return `${offer ? modalShell("cloud-offer-modal", "계정의 기록을 불러올까요?", `
-    <p class="modal-text">구글 계정에 이 기기보다 나중에 남긴 기록이 있습니다.</p>
-    <p class="modal-text">계정: ${esc(recordLine(offer))}, ${esc(when(offer.at))}<br>이 기기: ${esc(recordLine(localSummary()))}</p>
-    <button class="next-btn" data-act="cloud-offer-load">계정의 기록을 불러온다</button>
-    <button class="quiet-btn" data-act="cloud-offer-keep">이 기기의 기록을 계정에 남긴다</button>`) : ""}
-  ${modalShell("cloud-load-modal", "계정의 기록을 불러올까요?", `
-    <p class="modal-text">이 기기의 카르마, 강호록, 진행 중인 강호행이 구글 계정에 남긴 기록으로 바뀝니다.</p>
+  return `${cloud.offer ? modalShell("cloud-offer-modal", "기록을 불러올까요?", `
+    <p class="modal-text">${accountName()}에 남긴 기록이 있습니다. 내 계정이 맞으면 불러옵니다.</p>
+    <p class="modal-text muted">불러오지 않으면 이 기기에서 이어 가는 기록이 계정의 기록을 덮어씁니다.</p>
+    <button class="next-btn" data-act="cloud-offer-load">불러온다</button>
+    <button class="quiet-btn" data-act="cloud-offer-keep">불러오지 않는다</button>`) : ""}
+  ${modalShell("cloud-load-modal", "기록을 불러올까요?", `
+    <p class="modal-text">${accountName()}에 남긴 기록을 불러옵니다. 내 계정이 맞는지 확인하세요.</p>
+    <p class="modal-text muted">이 기기의 기록은 계정의 기록으로 바뀝니다.</p>
     <button class="danger-btn" data-act="cloud-load">불러온다</button>`)}
   ${modalShell("cloud-remove-modal", "계정의 기록을 지울까요?", `
-    <p class="modal-text">구글 계정에 남긴 강호행 기록을 지웁니다. 이 기기의 기록은 그대로 남습니다.</p>
+    <p class="modal-text">${accountName()}에 남긴 강호행 기록을 지웁니다. 이 기기의 기록은 그대로 남습니다.</p>
     <button class="danger-btn" data-act="cloud-remove">지운다</button>`)}`;
 }
 
-/** 기다리는 동안 단추를 막고, 끝나면 설정 아래에 결과를 적는다 */
+/** 기다리는 동안 단추를 막고, 끝나면 계정 줄 아래에 결과를 적는다 */
 async function cloudTask(task, done, failed) {
   cloud.busy = true;
+  cloud.note = "";
   render();
   try {
-    ui.notice = (await task()) === false ? null : done;
+    cloud.note = (await task()) === false ? failed : done;
   } catch {
-    ui.notice = failed;
+    cloud.note = failed;
   } finally {
     cloud.busy = false;
     render();
@@ -490,6 +495,7 @@ function renderTitle() {
       <button class="link-btn" data-act="open" data-modal="codex-modal">강호록</button>
       <button class="link-btn" data-act="open" data-modal="settings-modal">설정</button>
     </div>
+    ${cloudTitleLine()}
   </div>
   ${helpModal()}${codexModal()}${settingsModal()}`;
 }
@@ -1552,7 +1558,7 @@ function dropTopModal() {
   document.getElementById(id)?.classList.remove("open");
   ui.modals = ui.modals.slice(0, -1);
   ui.modal = topModal();
-  ui.notice = null;
+  cloud.note = "";
 }
 
 function closeModal() {
@@ -1562,24 +1568,6 @@ function closeModal() {
     ui.popsToIgnore += 1;
     history.back();
   }
-}
-
-function downloadRecords() {
-  if (shell?.saveFile) {
-    shell.saveFile("강호행-기록.json", exportRecords())
-      .then((done) => { if (done !== false) ui.notice = "기록을 기기에 저장했습니다."; })
-      .catch(() => { ui.notice = "기록을 저장하지 못했습니다."; })
-      .finally(render);
-    return;
-  }
-  const blob = new Blob([exportRecords()], { type: "application/json" });
-  const link = document.createElement("a");
-  link.href = URL.createObjectURL(blob);
-  link.download = "강호행-기록.json";
-  link.click();
-  URL.revokeObjectURL(link.href);
-  ui.notice = "기록을 내려받았습니다.";
-  render();
 }
 
 /** 외전의 사건이 필요한 일(강호행을 시작하거나 이어 하기)은 그 자료를 다 받은 뒤에 한다 */
@@ -1676,13 +1664,11 @@ const actions = {
     game.restart();
     render();
   },
-  export: downloadRecords,
-  "cloud-sign-in": () => cloudTask(async () => { await signInCloud(); if (!cloud.signedIn) throw new Error(); }, "구글 계정을 이었습니다.", "구글 계정을 잇지 못했습니다."),
-  "cloud-save": () => cloudTask(() => saveToCloud(true), "구글 계정에 기록을 남겼습니다.", "기록을 남기지 못했습니다. 인터넷 연결을 확인하세요."),
-  "cloud-load": () => { closeModal(); cloudTask(async () => { if (!(await restore())) throw new Error(); }, null, "계정에 불러올 기록이 없거나 읽지 못했습니다."); },
+  "cloud-sign-in": () => cloudTask(signInCloud, "", "로그인하지 못했습니다. 인터넷 연결을 확인하세요."),
+  "cloud-load": () => { closeModal(); cloudTask(restore, "", "계정에 불러올 기록이 없거나 읽지 못했습니다."); },
   "cloud-remove": () => { closeModal(); cloudTask(removeCloud, "구글 계정의 기록을 지웠습니다.", "기록을 지우지 못했습니다. 인터넷 연결을 확인하세요."); },
-  "cloud-offer-load": () => { closeModal(); cloudTask(() => restore(cloud.offer.text), null, "계정의 기록을 불러오지 못했습니다."); },
-  "cloud-offer-keep": () => { closeModal(); cloudTask(keepLocal, "이 기기의 기록을 계정에 남겼습니다.", "기록을 남기지 못했습니다. 인터넷 연결을 확인하세요."); },
+  "cloud-offer-load": () => { closeModal(); cloudTask(() => restore(cloud.offer.text), "", "기록을 불러오지 못했습니다."); },
+  "cloud-offer-keep": () => { closeModal(); keepLocal(); },
   leave: () => { shell?.close(); },
   install: async () => {
     if (!installPrompt) return;
@@ -1696,7 +1682,7 @@ const actions = {
 function closeModalQuietly() {
   ui.modals = [];
   ui.modal = null;
-  ui.notice = null;
+  cloud.note = "";
 }
 
 export function installInput() {
@@ -1773,10 +1759,6 @@ export function installInput() {
     } else if (target.id === "set-font") {
       storage.set("wuxia-font", target.value);
       document.documentElement.dataset.font = target.value;
-    } else if (target.id === "import-file" && target.files[0]) {
-      const ok = importRecords(await target.files[0].text());
-      ui.notice = ok ? "기록을 가져왔습니다." : "이 파일은 게임 기록이 아닙니다.";
-      render();
     }
   });
 

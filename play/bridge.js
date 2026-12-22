@@ -2,8 +2,6 @@
 import { registerPlugin } from "@capacitor/core";
 import { App } from "@capacitor/app";
 import { Preferences } from "@capacitor/preferences";
-import { Filesystem, Directory, Encoding } from "@capacitor/filesystem";
-import { Share } from "@capacitor/share";
 
 // 구글 플레이 게임즈(android/.../PlayGamesPlugin.java)
 const PlayGames = registerPlugin("PlayGames");
@@ -25,17 +23,6 @@ globalThis.AppShell = {
   close: () => App.exitApp(),
   /** 플레이에 올린 판 번호(versionName) */
   version: async () => (await App.getInfo()).version,
-  /** 기록 파일을 앱 안에 쓰고 공유 창을 띄워 드라이브나 파일 앱에 남기게 한다. 그만두면 false */
-  async saveFile(fileName, text) {
-    const { uri } = await Filesystem.writeFile({ path: fileName, data: text, directory: Directory.Cache, encoding: Encoding.UTF8 });
-    try {
-      await Share.share({ title: fileName, files: [uri] });
-      return true;
-    } catch (error) {
-      if (/cancel/i.test(String(error?.message || error))) return false;
-      throw error;
-    }
-  },
   /** 구글 계정(플레이 게임즈). status와 signIn은 { configured, signedIn, name }을 준다 */
   cloud: {
     status: () => PlayGames.status(),
