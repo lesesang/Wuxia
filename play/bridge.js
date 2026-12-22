@@ -1,8 +1,12 @@
 // 게임이 쓰는 안드로이드 기능만 골라 globalThis.AppShell로 내놓는다(www/js/platform.js). build.mjs가 하나의 스크립트로 묶는다.
+import { registerPlugin } from "@capacitor/core";
 import { App } from "@capacitor/app";
 import { Preferences } from "@capacitor/preferences";
 import { Filesystem, Directory, Encoding } from "@capacitor/filesystem";
 import { Share } from "@capacitor/share";
+
+// 구글 플레이 게임즈(android/.../PlayGamesPlugin.java)
+const PlayGames = registerPlugin("PlayGames");
 
 globalThis.AppShell = {
   kind: "android",
@@ -31,5 +35,13 @@ globalThis.AppShell = {
       if (/cancel/i.test(String(error?.message || error))) return false;
       throw error;
     }
+  },
+  /** 구글 계정(플레이 게임즈). status와 signIn은 { configured, signedIn, name }을 준다 */
+  cloud: {
+    status: () => PlayGames.status(),
+    signIn: () => PlayGames.signIn(),
+    load: async () => (await PlayGames.load()).data || null,
+    save: (data, description) => PlayGames.save({ data, description }),
+    remove: () => PlayGames.remove(),
   },
 };

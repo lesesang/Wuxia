@@ -72,4 +72,6 @@ export const storage = {
     }
   },
   clearMemory() { memory.clear(); },
+  /** 기기 저장소로 넘기던 것이 모두 끝나기를 기다린다(다시 열기 전에) */
+  settled() { return queue; },
 };

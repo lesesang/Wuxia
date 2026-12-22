@@ -37,6 +37,7 @@
  "js/audio.js",
  "js/battle.js",
  "js/character.js",
+ "js/cloud.js",
  "js/data.js",
  "js/events.js",
  "js/game.js",

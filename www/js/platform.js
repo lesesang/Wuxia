@@ -6,4 +6,6 @@
 //   close()                               앱 닫기
 //   version()                             앱의 판 번호, 없어도 된다
 //   saveFile(fileName, text)              기록 파일 남기기, 사용자가 그만두면 false
+//   cloud.status()/signIn()               구글 계정(플레이 게임즈) 연결 상태 { configured, signedIn, name }
+//   cloud.load()/save(text, desc)/remove() 계정에 남긴 기록 하나를 읽고, 쓰고, 지운다
 export const shell = globalThis.AppShell || null;

@@ -16,6 +16,7 @@ import {
 import { MAX_TURN } from "./character.js";
 import { shell } from "./platform.js";
 import { storage } from "./storage.js";
+import { cloud, keepLocal, localSummary, removeCloud, restore, saveToCloud, signInCloud } from "./cloud.js";
 import { halpun, josa } from "./josa.js";
 import { artOn, setArt, portraitOf, enemyArt, companionArt, castArt, sceneOf, backdrop, turnScene, npcOf, npcPortrait } from "./art.js";
 
@@ -391,7 +392,7 @@ function settingsModal() {
   const font = storage.get("wuxia-font") ?? "normal";
   const option = (value, label, current) => `<option value="${value}"${value === current ? " selected" : ""}>${label}</option>`;
   // 안드로이드의 파일 앱은 기록 파일의 종류를 다르게 알리기도 해서 고를 때 거르지 않는다. 가져올 때 내용을 검사한다
-  return modalShell("settings-modal", "설정", `
+  return `${modalShell("settings-modal", "설정", `
     <div class="setting-row"><label for="set-volume">배경 음악</label>
       <input type="range" id="set-volume" min="0" max="100" step="5" value="${getVolume()}"></div>
     <div class="setting-row"><label for="set-speed">글자 나오는 속도</label>
@@ -401,6 +402,7 @@ function settingsModal() {
     <div class="setting-row"><label for="set-art">그림 보기<br><small class="muted">끄면 글로만 진행하고 데이터를 덜 씁니다</small></label>
       <input type="checkbox" id="set-art" class="toggle" ${artOn() ? "checked" : ""}></div>
     ${installPrompt ? `<div class="setting-row"><span>앱처럼 쓰기</span><button class="mini-btn" data-act="install">홈 화면에 추가</button></div>` : ""}
+    ${cloudRow()}
     <div class="setting-row"><span>기록 옮기기<br><small class="muted">카르마, 강호록, 진행 중인 달을 파일로</small></span>
       <span class="setting-buttons"><button class="mini-btn" data-act="export">내보내기</button>
       <label class="mini-btn file-btn">가져오기<input type="file" id="import-file"${shell?.kind === "android" ? "" : ' accept=".json,application/json"'}></label></span></div>
@@ -410,7 +412,59 @@ function settingsModal() {
     ${ui.notice ? `<p class="market-message">${esc(ui.notice)}</p>` : ""}
     ${game.active && game.player.alive ? `<div class="setting-row danger-row"><span>이번 강호행 포기<br><small class="muted">카르마와 강호록은 남습니다</small></span>
       <button class="mini-btn danger-mini" data-act="open" data-modal="reset-modal">포기하기</button></div>` : ""}
-    ${ui.appVersion ? `<p class="section-note app-version">강호행 판 ${esc(ui.appVersion)}</p>` : ""}`);
+    ${ui.appVersion ? `<p class="section-note app-version">강호행 판 ${esc(ui.appVersion)}</p>` : ""}`)}${cloudModals()}`;
+}
+
+// ---------- 구글 계정 ----------
+
+const when = (at) => {
+  if (!at) return "아직 없음";
+  const d = new Date(at);
+  return `${d.getMonth() + 1}월 ${d.getDate()}일 ${d.getHours()}시 ${String(d.getMinutes()).padStart(2, "0")}분`;
+};
+const recordLine = (r) => `카르마 ${r.karma}, 강호행 ${r.runs}번${r.playing ? ", 진행 중인 강호행 있음" : ""}`;
+
+/** 설정의 구글 계정 줄. 앱 안에서 플레이 게임즈를 쓸 수 있을 때만 보인다 */
+function cloudRow() {
+  if (!cloud.ready) return "";
+  if (!cloud.signedIn) {
+    return `<div class="setting-row"><span>구글 계정<br><small class="muted">플레이 게임즈로 이어 기록을 계정에 남깁니다</small></span>
+      <button class="mini-btn" data-act="cloud-sign-in"${cloud.busy ? " disabled" : ""}>잇기</button></div>`;
+  }
+  return `<div class="setting-row"><span>구글 계정${cloud.name ? ` ${esc(cloud.name)}` : ""}<br><small class="muted">마지막으로 남긴 때: ${esc(when(cloud.lastAt))}</small></span>
+      <span class="setting-buttons"><button class="mini-btn" data-act="cloud-save"${cloud.busy ? " disabled" : ""}>지금 남기기</button>
+      <button class="mini-btn" data-act="open" data-modal="cloud-load-modal">불러오기</button>
+      <button class="mini-btn danger-mini" data-act="open" data-modal="cloud-remove-modal">지우기</button></span></div>`;
+}
+
+function cloudModals() {
+  if (!cloud.ready) return "";
+  const offer = cloud.offer;
+  return `${offer ? modalShell("cloud-offer-modal", "계정의 기록을 불러올까요?", `
+    <p class="modal-text">구글 계정에 이 기기보다 나중에 남긴 기록이 있습니다.</p>
+    <p class="modal-text">계정: ${esc(recordLine(offer))}, ${esc(when(offer.at))}<br>이 기기: ${esc(recordLine(localSummary()))}</p>
+    <button class="next-btn" data-act="cloud-offer-load">계정의 기록을 불러온다</button>
+    <button class="quiet-btn" data-act="cloud-offer-keep">이 기기의 기록을 계정에 남긴다</button>`) : ""}
+  ${modalShell("cloud-load-modal", "계정의 기록을 불러올까요?", `
+    <p class="modal-text">이 기기의 카르마, 강호록, 진행 중인 강호행이 구글 계정에 남긴 기록으로 바뀝니다.</p>
+    <button class="danger-btn" data-act="cloud-load">불러온다</button>`)}
+  ${modalShell("cloud-remove-modal", "계정의 기록을 지울까요?", `
+    <p class="modal-text">구글 계정에 남긴 강호행 기록을 지웁니다. 이 기기의 기록은 그대로 남습니다.</p>
+    <button class="danger-btn" data-act="cloud-remove">지운다</button>`)}`;
+}
+
+/** 기다리는 동안 단추를 막고, 끝나면 설정 아래에 결과를 적는다 */
+async function cloudTask(task, done, failed) {
+  cloud.busy = true;
+  render();
+  try {
+    ui.notice = (await task()) === false ? null : done;
+  } catch {
+    ui.notice = failed;
+  } finally {
+    cloud.busy = false;
+    render();
+  }
 }
 
 // ---------- 메인 화면 ----------
@@ -1466,6 +1520,11 @@ export function render() {
   personalizeDom(app());
   typeText();
   followLog();
+  // 다른 기기에서 나중에 남긴 기록이 있으면 한 번 묻는다
+  if (cloud.offer && !ui.cloudAsked) {
+    ui.cloudAsked = true;
+    openModal("cloud-offer-modal");
+  }
 }
 
 // ---------- 입력 ----------
@@ -1618,6 +1677,12 @@ const actions = {
     render();
   },
   export: downloadRecords,
+  "cloud-sign-in": () => cloudTask(async () => { await signInCloud(); if (!cloud.signedIn) throw new Error(); }, "구글 계정을 이었습니다.", "구글 계정을 잇지 못했습니다."),
+  "cloud-save": () => cloudTask(() => saveToCloud(true), "구글 계정에 기록을 남겼습니다.", "기록을 남기지 못했습니다. 인터넷 연결을 확인하세요."),
+  "cloud-load": () => { closeModal(); cloudTask(async () => { if (!(await restore())) throw new Error(); }, null, "계정에 불러올 기록이 없거나 읽지 못했습니다."); },
+  "cloud-remove": () => { closeModal(); cloudTask(removeCloud, "구글 계정의 기록을 지웠습니다.", "기록을 지우지 못했습니다. 인터넷 연결을 확인하세요."); },
+  "cloud-offer-load": () => { closeModal(); cloudTask(() => restore(cloud.offer.text), null, "계정의 기록을 불러오지 못했습니다."); },
+  "cloud-offer-keep": () => { closeModal(); cloudTask(keepLocal, "이 기기의 기록을 계정에 남겼습니다.", "기록을 남기지 못했습니다. 인터넷 연결을 확인하세요."); },
   leave: () => { shell?.close(); },
   install: async () => {
     if (!installPrompt) return;

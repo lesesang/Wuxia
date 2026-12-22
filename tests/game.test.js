@@ -880,6 +880,20 @@ test("기록 내보내기와 가져오기", () => {
   assert.equal(loadCheckpoint().player.silver, 123);
 });
 
+test("구글 계정에 남긴 기록(남긴 때가 붙은 것)도 가져오고 요약한다", async () => {
+  const { recordSummary } = await import("../www/js/cloud.js");
+  storage.clearMemory();
+  const data = loadMeta();
+  data.total_karma = 42;
+  saveMeta(data);
+  const text = JSON.stringify({ ...JSON.parse(exportRecords()), saved_at: 1234 });
+  storage.clearMemory();
+  assert.ok(importRecords(text));
+  assert.equal(loadMeta().total_karma, 42);
+  assert.deepEqual(recordSummary(text), { karma: 42, runs: 0, at: 1234, playing: false });
+  assert.equal(recordSummary("안녕"), null);
+});
+
 test("엉뚱한 파일은 거절한다", () => {
   assert.ok(!importRecords("안녕"));
   assert.ok(!importRecords(JSON.stringify({ a: 1 })));
