@@ -1,8 +1,6 @@
-// 앱인토스 콘솔과 구글 플레이에 올릴 미리 보기 그림을 게임 화면에서 찍는다.
-//   node toss/store/shots.mjs        앱인토스: 세로 636x1048, 가로 1504x741 (toss/store/out)
-//   node toss/store/shots.mjs play   구글 플레이: 세로 1080x1920, 가로 1920x1080 (play/store/out)
-// 세로는 다섯 장(첫 화면, 출신, 사건, 싸움, 신상)이다. 가로는 앱인토스에 한 장(싸움),
-// 구글 플레이에는 태블릿 화면으로 넉 장(첫 화면, 사건, 싸움, 신상)을 찍는다.
+// 구글 플레이에 올릴 미리 보기 그림을 게임 화면에서 찍는다.
+//   node play/store/shots.mjs   세로 1080x1920, 가로 1920x1080 (play/store/out)
+// 세로는 다섯 장(첫 화면, 출신, 사건, 싸움, 신상)이고, 가로는 태블릿 화면으로 넉 장(첫 화면, 사건, 싸움, 신상)이다.
 import { createRequire } from "node:module";
 import { spawn } from "node:child_process";
 import { mkdirSync } from "node:fs";
@@ -10,12 +8,9 @@ import { join, resolve } from "node:path";
 
 const { chromium } = createRequire(import.meta.url)("playwright");
 const ROOT = resolve(new URL("../..", import.meta.url).pathname);
-const TARGET = process.argv[2] === "play" ? "play" : "toss";
-const OUT = join(ROOT, TARGET, "store", "out");
+const OUT = join(ROOT, "play", "store", "out");
 // 화면 크기와 배율. 곱하면 올릴 그림의 크기가 된다
-const SIZE = TARGET === "play"
-  ? { tall: [{ width: 360, height: 640 }, 3], wide: [{ width: 1280, height: 720 }, 1.5] }
-  : { tall: [{ width: 318, height: 524 }, 2], wide: [{ width: 1128, height: 556 }, 4 / 3] };
+const SIZE = { tall: [{ width: 360, height: 640 }, 3], wide: [{ width: 1280, height: 720 }, 1.5] };
 mkdirSync(OUT, { recursive: true });
 const PORT = 8600 + Math.floor(Math.random() * 300);
 const BASE = `http://localhost:${PORT}/`;
@@ -86,19 +81,16 @@ try {
 
   const wide = await open(...SIZE.wide);
   const wideShot = (name) => wide.screenshot({ path: join(OUT, `${name}.png`) });
-  const tablet = TARGET === "play";
-  if (tablet) await wideShot("tablet-1-title");
+  await wideShot("tablet-1-title");
   await wide.tap("[data-act=setup]"); await wide.waitForSelector(".setup-bar");
   await wide.tap(".setup-bar .start-btn"); await wide.waitForSelector(".event-title");
-  if (tablet) { await settle(); await wideShot("tablet-2-event"); }
+  await settle(); await wideShot("tablet-2-event");
   await play(wide, inBattle(wide, 5)); await settle();
-  await wideShot(tablet ? "tablet-3-battle" : "preview-wide");
-  if (tablet) {
-    await play(wide, async () => !!(await wide.locator("[data-act=open-status][data-tab=stats]").count()));
-    await wide.locator("[data-act=open-status][data-tab=stats]").first().tap();
-    await wide.waitForSelector("#status-modal.open"); await settle();
-    await wideShot("tablet-4-status");
-  }
+  await wideShot("tablet-3-battle");
+  await play(wide, async () => !!(await wide.locator("[data-act=open-status][data-tab=stats]").count()));
+  await wide.locator("[data-act=open-status][data-tab=stats]").first().tap();
+  await wide.waitForSelector("#status-modal.open"); await settle();
+  await wideShot("tablet-4-status");
 } finally {
   await browser?.close();
   srv.kill();

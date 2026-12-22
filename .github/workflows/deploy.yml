@@ -24,11 +24,9 @@ jobs:
         with:
           node-version: 22
       - run: npm test
-      - name: 배포할 자료를 한 줄로 줄이기
-        run: node tools/minify_data.js
-      - name: www 폴더를 gh-pages 브랜치에 올리기
+      - name: 처리방침과 소개 페이지를 gh-pages 브랜치에 올리기
         run: |
-          cd www
+          cd site
           git init -q -b gh-pages
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
