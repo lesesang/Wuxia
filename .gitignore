@@ -3,7 +3,6 @@ node_modules/
 /android/
 /ios/
 __pycache__/
-toss/dist/
 *.ait
 play/web/
 *.jks

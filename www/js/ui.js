@@ -15,7 +15,6 @@ import {
   DEFAULT_DIFFICULTY, difficultyOf, quirkText, getChapter } from "./rules.js";
 import { MAX_TURN } from "./character.js";
 import { shell } from "./platform.js";
-import { GAME_RATING, ratingText } from "./rating.js";
 import { storage } from "./storage.js";
 import { halpun, josa } from "./josa.js";
 import { artOn, setArt, portraitOf, enemyArt, companionArt, castArt, sceneOf, backdrop, turnScene, npcOf, npcPortrait } from "./art.js";
@@ -437,7 +436,6 @@ function renderTitle() {
       <button class="link-btn" data-act="open" data-modal="codex-modal">강호록</button>
       <button class="link-btn" data-act="open" data-modal="settings-modal">설정</button>
     </div>
-    ${GAME_RATING ? `<p class="rating-line">${GAME_RATING.icon ? `<img src="${esc(GAME_RATING.icon)}" alt="" width="40" height="40">` : ""}<span>${esc(ratingText())}</span></p>` : ""}
   </div>
   ${helpModal()}${codexModal()}${settingsModal()}`;
 }

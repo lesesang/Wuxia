@@ -8,21 +8,77 @@
     play/store/out/icon-512.png               플레이 앱 아이콘 512x512
     play/store/out/feature-1024x500.png       플레이 그래픽 이미지 1024x500
     play/store/out/listing-*.png              설명을 단 휴대전화 스크린샷 1080x1920
-설명을 단 스크린샷은 게임 화면(preview-*.png)이 있어야 만든다. 화면은 node toss/store/shots.mjs play로 먼저 찍는다.
+설명을 단 스크린샷은 게임 화면(preview-*.png)이 있어야 만든다. 화면은 node play/store/shots.mjs로 먼저 찍는다.
 """
+import io
 import os
 import sys
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from fontTools.ttLib import TTFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, "..", "..")
 RES = os.path.join(ROOT, "play", "android", "app", "src", "main", "res")
 OUT = os.path.join(HERE, "out")
 sys.path.insert(0, os.path.join(ROOT, "tools"))
-sys.path.insert(0, os.path.join(ROOT, "toss", "store"))
 from build_assets import TTC, font_index  # noqa: E402
-from make_images import INK, PAPER, SEAL, cover, font, shade, text_with_glow, underline  # noqa: E402
+
+INK = "#181d22"
+SEAL = "#b5372c"
+PAPER = "#f6e7dc"
+
+
+def font(bold, size):
+    name = "game-serif-bold" if bold else "game-serif"
+    data = TTFont(os.path.join(ROOT, "www", "fonts", f"{name}.woff2"))
+    data.flavor = None
+    buf = io.BytesIO()
+    data.save(buf)
+    buf.seek(0)
+    return ImageFont.truetype(buf, size)
+
+
+def cover(image, size, focus_x=0.5, focus_y=0.5):
+    """비율을 지키며 칸을 덮게 키운 뒤 초점이 가운데 오도록 자른다"""
+    w, h = size
+    scale = max(w / image.width, h / image.height)
+    resized = image.resize((round(image.width * scale), round(image.height * scale)), Image.LANCZOS)
+    left = min(max(round(resized.width * focus_x - w / 2), 0), resized.width - w)
+    top = min(max(round(resized.height * focus_y - h / 2), 0), resized.height - h)
+    return resized.crop((left, top, left + w, top + h))
+
+
+def shade(size, stops, vertical=True):
+    """위에서 아래(또는 왼쪽에서 오른쪽)로 어두워지는 막"""
+    w, h = size
+    layer = Image.new("RGBA", size)
+    px = layer.load()
+    span = h if vertical else w
+    for i in range(span):
+        t = i / (span - 1)
+        alpha = 0
+        for (a, va), (b, vb) in zip(stops, stops[1:]):
+            if a <= t <= b:
+                alpha = va + (vb - va) * (t - a) / (b - a)
+        for j in range(w if vertical else h):
+            if vertical:
+                px[j, i] = (16, 20, 24, int(alpha))
+            else:
+                px[i, j] = (16, 20, 24, int(alpha))
+    return layer
+
+
+def text_with_glow(canvas_img, xy, text, fnt, fill=PAPER, anchor="mm", glow=10):
+    glow_layer = Image.new("RGBA", canvas_img.size)
+    ImageDraw.Draw(glow_layer).text(xy, text, font=fnt, fill=(0, 0, 0, 200), anchor=anchor)
+    canvas_img.alpha_composite(glow_layer.filter(ImageFilter.GaussianBlur(glow)))
+    ImageDraw.Draw(canvas_img).text(xy, text, font=fnt, fill=fill, anchor=anchor)
+
+
+def underline(draw, center_x, y, width=96, height=6):
+    draw.rectangle((center_x - width / 2, y, center_x + width / 2, y + height), fill=SEAL)
+
 
 DENSITY = {"mdpi": 1, "hdpi": 1.5, "xhdpi": 2, "xxhdpi": 3, "xxxhdpi": 4}
 

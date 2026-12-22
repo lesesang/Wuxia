@@ -27,7 +27,7 @@ async function boot() {
   addEventListener("pagehide", flushEventLog);
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flushEventLog(); });
 
-  // 토스와 안드로이드 앱 안에서는 앱이 저장과 실행을 맡는다
+  // 안드로이드 앱 안에서는 앱이 저장과 실행을 맡는다
   if (shell) return;
   // 기록이 브라우저 정리로 지워지지 않도록 요청하고, 오프라인 실행을 준비한다
   navigator.storage?.persist?.().catch(() => {});
