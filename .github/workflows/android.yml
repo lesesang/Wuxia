@@ -55,6 +55,13 @@ jobs:
         env:
           WUXIA_KEYSTORE_PASSWORD: ${{ secrets.WUXIA_KEYSTORE_PASSWORD }}
         run: ./gradlew --no-daemon bundleRelease assembleDebug
+      - name: 플레이 게임즈가 저절로 켜지지 않는지 확인
+        working-directory: play/android/app/build/intermediates
+        run: |
+          files=$(find . -name AndroidManifest.xml -path '*merged_manifest*' -path '*release*')
+          test -n "$files" || { echo "합쳐진 매니페스트를 찾지 못했습니다."; exit 1; }
+          if grep -l 'PlayGamesInitProvider' $files; then echo "플레이 게임즈가 앱을 열 때 저절로 켜집니다."; exit 1; fi
+          grep -q 'com.google.android.gms.games.APP_ID' $files
       - name: 업로드 키 지우기
         if: always()
         run: rm -f "$RUNNER_TEMP/upload.jks"

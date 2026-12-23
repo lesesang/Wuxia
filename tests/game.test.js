@@ -899,11 +899,11 @@ test("구글 계정에 남긴 기록(남긴 때가 붙은 것)도 가져오고 �
 /** 앱 다리를 흉내 낸다. remote는 계정에 남은 기록, fail은 load가 낼 오류 번호 */
 function fakeBridge({ signedIn = true, remote = null, fail = null } = {}) {
   const bridge = {
-    signedIn, remote, fail, saves: 0, active: null,
+    signedIn, remote, fail, saves: 0, signIns: 0, active: null,
     onActive(handler) { bridge.active = handler; },
     cloud: {
       status: async () => ({ configured: true, signedIn: bridge.signedIn, name: "무명객" }),
-      signIn: async () => { bridge.signedIn = true; return { configured: true, signedIn: true, name: "무명객" }; },
+      signIn: async () => { bridge.signIns += 1; bridge.signedIn = true; return { configured: true, signedIn: true, name: "무명객" }; },
       load: async () => { if (bridge.fail) throw Object.assign(new Error("못 읽음"), { code: String(bridge.fail) }); return bridge.remote; },
       save: async (data) => { bridge.saves += 1; bridge.remote = data; },
       remove: async () => { bridge.remote = null; },
@@ -912,7 +912,9 @@ function fakeBridge({ signedIn = true, remote = null, fail = null } = {}) {
   return bridge;
 }
 const remoteRecords = (karma, at) => JSON.stringify({ format: "wuxia-records", version: 1, legend: { ...loadMeta(), total_karma: karma, current_karma: karma }, save: null, event_log: {}, saved_at: at });
-async function openCloud(bridge, reopened = []) {
+/** mode는 이 기기에서 고른 방식. 따로 주지 않으면 구글 계정으로 하기로 한 기기다 */
+async function openCloud(bridge, reopened = [], mode = "google") {
+  if (mode !== null && !storage.get("wuxia-cloud")) storage.set("wuxia-cloud", JSON.stringify({ mode }));
   const mod = await import("../www/js/cloud.js");
   await mod.startCloud(() => {}, { bridge, timer: false, reopen: () => reopened.push(true) });
   return mod;
@@ -969,7 +971,7 @@ test("로그인에 실패하면 오류 번호를 남기고, 기록 오류에서�
   storage.clearMemory();
   const bridge = fakeBridge({ signedIn: false });
   bridge.cloud.signIn = async () => ({ configured: true, signedIn: false, error: 10 });
-  const { cloud, signInCloud, codeOf } = await openCloud(bridge);
+  const { cloud, signInCloud, codeOf } = await openCloud(bridge, [], "guest");
   assert.equal(await signInCloud(), false);
   assert.equal(cloud.error, 10);
   assert.equal(codeOf({ code: "26502" }), 26502);
@@ -990,6 +992,66 @@ test("계정의 기록을 지우면 다시 남기기를 고를 때까지 남기�
   assert.equal(bridge.remote, null);
   assert.ok(await resumeCloud());
   assert.ok(bridge.remote);
+});
+
+test("처음 열면 구글 계정으로 할지 묻고, 고르기 전에는 계정을 쓰지 않는다", async () => {
+  storage.clearMemory();
+  const bridge = fakeBridge({ signedIn: false });
+  const { cloud, askMode, saveToCloud } = await openCloud(bridge, [], null);
+  assert.ok(askMode());
+  assert.equal(bridge.signIns, 0);
+  assert.equal(await saveToCloud(true), false);
+  assert.equal(cloud.mode, "");
+});
+
+test("로그인 없이 시작하면 다시 묻지 않고 로그인 창도 띄우지 않는다", async () => {
+  storage.clearMemory();
+  const bridge = fakeBridge({ signedIn: false });
+  const first = await openCloud(bridge, [], null);
+  first.chooseGuest();
+  const again = await openCloud(bridge, [], null);
+  assert.ok(!again.askMode());
+  assert.equal(again.cloud.mode, "guest");
+  assert.equal(bridge.signIns, 0);
+});
+
+test("구글 계정으로 시작하면 로그아웃할 때까지 열 때마다 로그인한다", async () => {
+  storage.clearMemory();
+  const bridge = fakeBridge({ signedIn: false });
+  const first = await openCloud(bridge, [], null);
+  assert.ok(await first.signInCloud());
+  assert.equal(first.cloud.mode, "google");
+  assert.equal(bridge.saves, 1);
+  // 플레이 게임즈의 저절로 로그인이 풀려 있으면 열 때 로그인 창을 한 번 띄운다
+  bridge.signedIn = false;
+  const again = await openCloud(bridge, [], null);
+  assert.ok(again.linked());
+  assert.equal(bridge.signIns, 2);
+});
+
+test("로그아웃하면 마지막으로 남기고, 그 뒤로는 계정을 쓰지 않는다", async () => {
+  storage.clearMemory();
+  const bridge = fakeBridge();
+  const { cloud, signOutCloud, saveToCloud, linked } = await openCloud(bridge);
+  const meta = loadMeta();
+  meta.total_karma = 77;
+  saveMeta(meta);
+  assert.ok(await signOutCloud());
+  assert.equal(JSON.parse(bridge.remote).legend.total_karma, 77);
+  assert.equal(cloud.mode, "guest");
+  assert.ok(!linked());
+  assert.equal(await saveToCloud(true), false);
+  const again = await openCloud(bridge, [], null);
+  assert.equal(again.cloud.mode, "guest");
+  assert.equal(bridge.signIns, 0);
+});
+
+test("계정 선택이 생기기 전에 계정에 남긴 기기는 구글 계정으로 본다", async () => {
+  storage.clearMemory();
+  storage.set("wuxia-cloud", JSON.stringify({ at: 1234 }));
+  const { cloud, askMode } = await openCloud(fakeBridge(), [], null);
+  assert.equal(cloud.mode, "google");
+  assert.ok(!askMode());
 });
 
 test("계정에 남기는 일은 겹치지 않고 차례로 한다", async () => {
