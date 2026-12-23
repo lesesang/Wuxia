@@ -457,15 +457,17 @@ function cloudModals() {
     <button class="danger-btn" data-act="cloud-remove">지운다</button>`)}`;
 }
 
+const message = (text) => (typeof text === "function" ? text() : text);
+
 /** 기다리는 동안 단추를 막고, 끝나면 계정 줄 아래에 결과를 적는다 */
 async function cloudTask(task, done, failed) {
   cloud.busy = true;
   cloud.note = "";
   render();
   try {
-    cloud.note = (await task()) === false ? failed : done;
+    cloud.note = (await task()) === false ? message(failed) : done;
   } catch {
-    cloud.note = failed;
+    cloud.note = message(failed);
   } finally {
     cloud.busy = false;
     render();
@@ -1664,7 +1666,7 @@ const actions = {
     game.restart();
     render();
   },
-  "cloud-sign-in": () => cloudTask(signInCloud, "", "로그인하지 못했습니다. 인터넷 연결을 확인하세요."),
+  "cloud-sign-in": () => cloudTask(signInCloud, "", () => (cloud.error === null ? "로그인하지 못했습니다. 인터넷 연결을 확인하세요." : `로그인하지 못했습니다(오류 번호 ${cloud.error}).`)),
   "cloud-load": () => { closeModal(); cloudTask(restore, "", "계정에 불러올 기록이 없거나 읽지 못했습니다."); },
   "cloud-remove": () => { closeModal(); cloudTask(removeCloud, "구글 계정의 기록을 지웠습니다.", "기록을 지우지 못했습니다. 인터넷 연결을 확인하세요."); },
   "cloud-offer-load": () => { closeModal(); cloudTask(() => restore(cloud.offer.text), "", "기록을 불러오지 못했습니다."); },

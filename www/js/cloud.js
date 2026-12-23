@@ -9,7 +9,7 @@ const STAMP_KEY = "wuxia-cloud";
 const AUTO_SAVE_MS = 5 * 60 * 1000;
 
 /** 화면이 읽는 상태. offer는 불러올지 물을 계정의 기록, note는 마지막 일의 결과 */
-export const cloud = { ready: false, signedIn: false, name: "", lastAt: 0, busy: false, offer: null, note: "" };
+export const cloud = { ready: false, signedIn: false, name: "", lastAt: 0, busy: false, offer: null, note: "", error: null };
 let redraw = () => {};
 let lastText = null;
 
@@ -56,6 +56,8 @@ export async function startCloud(onChange) {
 function apply(status) {
   cloud.signedIn = !!status.signedIn;
   cloud.name = status.name || "";
+  // 구글이 준 오류 번호. 로그인하지 못한 까닭을 화면에 적는다
+  cloud.error = status.error ?? null;
 }
 
 /** 로그인 단추. 플레이 게임즈의 로그인 창을 띄운다 */
