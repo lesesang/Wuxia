@@ -16,7 +16,7 @@ import {
 import { MAX_TURN } from "./character.js";
 import { shell } from "./platform.js";
 import { storage } from "./storage.js";
-import { cloud, codeOf, keepLocal, removeCloud, restore, resumeCloud, signInCloud } from "./cloud.js";
+import { askMode, chooseGuest, cloud, codeOf, keepLocal, linked, removeCloud, restore, resumeCloud, signInCloud, signOutCloud } from "./cloud.js";
 import { halpun, josa } from "./josa.js";
 import { artOn, setArt, portraitOf, enemyArt, companionArt, castArt, sceneOf, backdrop, turnScene, npcOf, npcPortrait } from "./art.js";
 
@@ -426,28 +426,31 @@ const cloudNote = () => (cloud.note ? `<p class="account-line">${esc(cloud.note)
 function cloudRow() {
   if (!cloud.ready) return "";
   const off = cloud.busy ? " disabled" : "";
-  if (!cloud.signedIn) {
-    return `<div class="setting-row"><span>구글 계정<br><small class="muted">로그인하면 기록이 계정에 저절로 남습니다</small></span>
-      <button class="mini-btn" data-act="cloud-sign-in"${off}>로그인</button></div>${cloudNote()}`;
+  if (!linked()) {
+    // 구글 계정으로 하기로 했는데 로그인되지 않았으면 로그인을 다시 권하고, 그만 쓰려면 로그아웃할 수 있게 한다
+    const lapsed = cloud.mode === "google";
+    return `<div class="setting-row"><span>구글 계정<br><small class="muted">${lapsed ? "로그인이 풀렸습니다. 다시 로그인하면 기록이 계정에 남습니다" : "로그인하면 기록이 계정에 저절로 남습니다"}</small></span>
+      <span class="setting-buttons"><button class="mini-btn" data-act="cloud-sign-in"${off}>로그인</button>${lapsed ? `<button class="mini-btn" data-act="cloud-sign-out"${off}>로그아웃</button>` : ""}</span></div>${cloudNote()}`;
   }
-  const state = cloud.off ? "계정에 기록을 남기지 않습니다" : cloud.synced ? `마지막으로 남긴 때: ${when(cloud.lastAt)}` : "계정의 기록과 아직 맞추지 못했습니다";
-  return `<div class="setting-row"><span>${accountName()}<br><small class="muted">${esc(state)}</small></span>
-      <span class="setting-buttons"><button class="mini-btn" data-act="open" data-modal="cloud-load-modal"${off}>불러오기</button>
+  const state = cloud.off ? "계정에 기록을 남기지 않습니다"
+    : cloud.offer ? "계정에 남긴 기록을 불러올지 아직 정하지 않았습니다"
+    : cloud.synced ? `마지막으로 남긴 때: ${when(cloud.lastAt)}` : "계정의 기록과 아직 맞추지 못했습니다";
+  return `<div class="setting-row"><span>${accountName()}<br><small class="muted">로그인되어 있습니다</small></span>
+      <button class="mini-btn" data-act="cloud-sign-out"${off}>로그아웃</button></div>
+    <div class="setting-row"><span>계정에 남긴 기록<br><small class="muted">${esc(state)}</small></span>
+      <span class="setting-buttons"><button class="mini-btn" data-act="open" data-modal="${cloud.offer ? "cloud-offer-modal" : "cloud-load-modal"}"${off}>불러오기</button>
       ${cloud.off ? `<button class="mini-btn" data-act="cloud-resume"${off}>다시 남기기</button>` : `<button class="mini-btn danger-mini" data-act="open" data-modal="cloud-remove-modal"${off}>지우기</button>`}</span></div>${cloudNote()}`;
-}
-
-/** 첫 화면의 계정 줄 */
-function cloudTitleLine() {
-  if (!cloud.ready) return "";
-  if (!cloud.signedIn) return `<button class="link-btn account-btn" data-act="cloud-sign-in"${cloud.busy ? " disabled" : ""}>구글 계정으로 로그인</button>${cloudNote()}`;
-  // 불러올지 묻는 창을 답하지 않고 닫았으면 다시 열 단추를 둔다
-  if (cloud.offer) return `<button class="link-btn account-btn" data-act="open" data-modal="cloud-offer-modal">계정에 남긴 기록 확인하기</button>`;
-  return `<p class="account-line">${accountName()}${cloud.name ? josa(cloud.name, "으로/로") : "으로"} 로그인되어 있습니다</p>${cloudNote()}`;
 }
 
 function cloudModals() {
   if (!cloud.ready) return "";
-  return `${cloud.offer ? modalShell("cloud-offer-modal", "기록을 불러올까요?", `
+  return `${askMode() ? modalShell("account-modal", "어떻게 시작할까요?", `
+    <p class="modal-text">구글 계정으로 로그인하면 기록이 계정에 남아, 기기를 바꾸거나 앱을 다시 깔아도 이어서 할 수 있습니다. 한 번 로그인하면 로그아웃할 때까지 앱을 열 때마다 로그인됩니다.</p>
+    <p class="modal-text muted">로그인 없이 시작하면 기록은 이 기기에만 남습니다. 설정에서 언제든 로그인하거나 로그아웃할 수 있습니다.</p>
+    <button class="next-btn" data-act="account-google"${cloud.busy ? " disabled" : ""}>구글 계정으로 시작</button>
+    <button class="quiet-btn" data-act="account-guest"${cloud.busy ? " disabled" : ""}>로그인 없이 시작</button>
+    ${cloudNote()}`) : ""}
+  ${cloud.offer ? modalShell("cloud-offer-modal", "기록을 불러올까요?", `
     <p class="modal-text">${accountName()}에 남긴 기록이 있습니다. 내 계정이 맞으면 불러옵니다.</p>
     <p class="modal-text muted">불러오지 않으면 이 기기에서 이어 가는 기록이 계정의 기록을 덮어씁니다. 정할 때까지는 계정에 아무것도 남기지 않습니다.</p>
     <button class="next-btn" data-act="cloud-offer-load">불러온다</button>
@@ -461,6 +464,10 @@ function cloudModals() {
     <p class="modal-text muted">지운 뒤에는 설정에서 다시 남기기를 누를 때까지 이 기기의 기록을 계정에 남기지 않습니다.</p>
     <button class="danger-btn" data-act="cloud-remove">지운다</button>`)}`;
 }
+
+const loginFailed = (error) => (error
+  ? withCode("로그인했지만 계정의 기록을 읽지 못했습니다", codeOf(error))
+  : withCode("로그인하지 못했습니다", cloud.error));
 
 /** 기다리는 동안 단추를 막고, 끝나면 계정 줄 아래에 결과를 적는다. failed는 실패한 까닭(오류)을 받아 문장을 만든다 */
 async function cloudTask(task, done, failed) {
@@ -500,7 +507,6 @@ function renderTitle() {
       <button class="link-btn" data-act="open" data-modal="codex-modal">강호록</button>
       <button class="link-btn" data-act="open" data-modal="settings-modal">설정</button>
     </div>
-    ${cloudTitleLine()}
   </div>
   ${helpModal()}${codexModal()}${settingsModal()}`;
 }
@@ -1531,6 +1537,11 @@ export function render() {
   personalizeDom(app());
   typeText();
   followLog();
+  // 처음 열었으면 구글 계정으로 할지 한 번 묻는다
+  if (askMode() && !ui.accountAsked && !game.active) {
+    ui.accountAsked = true;
+    openModal("account-modal");
+  }
   // 다른 기기에서 나중에 남긴 기록이 있으면 한 번 묻는다
   if (cloud.offer && !ui.cloudAsked) {
     ui.cloudAsked = true;
@@ -1669,9 +1680,15 @@ const actions = {
     game.restart();
     render();
   },
-  "cloud-sign-in": () => cloudTask(signInCloud, "", (error) => (error
-    ? withCode("로그인했지만 계정의 기록을 읽지 못했습니다", codeOf(error))
-    : withCode("로그인하지 못했습니다", cloud.error))),
+  "cloud-sign-in": () => cloudTask(signInCloud, "", loginFailed),
+  "cloud-sign-out": () => cloudTask(signOutCloud, "로그아웃했습니다. 기록은 이 기기에만 남습니다.", () => "로그아웃하지 못했습니다."),
+  // 처음 묻는 창. 로그인하지 못하면 창을 다시 열어 까닭을 보인다
+  "account-google": async () => {
+    closeModal();
+    await cloudTask(signInCloud, "", loginFailed);
+    if (cloud.mode !== "google") openModal("account-modal");
+  },
+  "account-guest": () => { closeModal(); chooseGuest(); },
   "cloud-load": () => { closeModal(); cloudTask(restore, "", (error) => (error ? withCode("계정의 기록을 읽지 못했습니다", codeOf(error)) : "계정에 남긴 기록이 없습니다.")); },
   "cloud-remove": () => { closeModal(); cloudTask(removeCloud, "구글 계정의 기록을 지웠습니다.", (error) => withCode("기록을 지우지 못했습니다", codeOf(error))); },
   "cloud-resume": () => cloudTask(resumeCloud, "다시 계정에 기록을 남깁니다.", (error) => withCode("기록을 남기지 못했습니다", codeOf(error))),

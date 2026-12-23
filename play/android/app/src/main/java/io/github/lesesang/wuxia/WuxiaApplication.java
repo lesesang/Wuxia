@@ -1,14 +1,14 @@
 package io.github.lesesang.wuxia;
 
 import android.app.Application;
-import com.google.android.gms.games.PlayGamesSdk;
 
 public class WuxiaApplication extends Application {
 
     @Override
     public void onCreate() {
         super.onCreate();
-        // 플레이 게임즈의 프로젝트 번호를 넣었을 때만 켠다(res/values/games.xml)
-        if (PlayGamesPlugin.configured(this)) PlayGamesSdk.initialize(this);
+        // 구글 계정으로 하기로 한 사람만 앱을 열 때 플레이 게임즈를 켜서 저절로 로그인되게 한다.
+        // 처음 연 사람에게는 게임이 먼저 구글 계정으로 할지 묻는다(www/js/cloud.js)
+        if (PlayGamesPlugin.chosen(this)) PlayGamesPlugin.start(this);
     }
 }
