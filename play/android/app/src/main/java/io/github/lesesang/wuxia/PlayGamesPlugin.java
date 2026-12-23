@@ -5,6 +5,9 @@ import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import com.google.android.gms.common.api.ApiException;
+import com.google.android.gms.games.AuthenticationResult;
+import com.google.android.gms.tasks.Task;
 import com.google.android.gms.games.PlayGames;
 import com.google.android.gms.games.SnapshotsClient;
 import com.google.android.gms.games.snapshot.Snapshot;
@@ -43,8 +46,7 @@ public class PlayGamesPlugin extends Plugin {
             notConfigured(call);
             return;
         }
-        PlayGames.getGamesSignInClient(getActivity()).isAuthenticated()
-            .addOnCompleteListener(task -> answer(call, task.isSuccessful() && task.getResult().isAuthenticated()));
+        PlayGames.getGamesSignInClient(getActivity()).isAuthenticated().addOnCompleteListener(task -> settle(call, task));
     }
 
     @PluginMethod
@@ -53,8 +55,21 @@ public class PlayGamesPlugin extends Plugin {
             notConfigured(call);
             return;
         }
-        PlayGames.getGamesSignInClient(getActivity()).signIn()
-            .addOnCompleteListener(task -> answer(call, task.isSuccessful() && task.getResult().isAuthenticated()));
+        PlayGames.getGamesSignInClient(getActivity()).signIn().addOnCompleteListener(task -> settle(call, task));
+    }
+
+    /** 로그인 결과를 알린다. 실패하면 구글이 준 오류 번호(error)를 함께 준다 */
+    private void settle(PluginCall call, Task<AuthenticationResult> task) {
+        if (task.isSuccessful()) {
+            answer(call, task.getResult().isAuthenticated());
+            return;
+        }
+        Exception error = task.getException();
+        JSObject result = new JSObject();
+        result.put("configured", true);
+        result.put("signedIn", false);
+        result.put("error", error instanceof ApiException ? ((ApiException) error).getStatusCode() : -1);
+        call.resolve(result);
     }
 
     private void notConfigured(PluginCall call) {
