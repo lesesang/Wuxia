@@ -894,6 +894,123 @@ test("구글 계정에 남긴 기록(남긴 때가 붙은 것)도 가져오고 �
   assert.equal(recordSummary("안녕"), null);
 });
 
+// ---------- 구글 계정에 남기기(cloud.js) ----------
+
+/** 앱 다리를 흉내 낸다. remote는 계정에 남은 기록, fail은 load가 낼 오류 번호 */
+function fakeBridge({ signedIn = true, remote = null, fail = null } = {}) {
+  const bridge = {
+    signedIn, remote, fail, saves: 0, active: null,
+    onActive(handler) { bridge.active = handler; },
+    cloud: {
+      status: async () => ({ configured: true, signedIn: bridge.signedIn, name: "무명객" }),
+      signIn: async () => { bridge.signedIn = true; return { configured: true, signedIn: true, name: "무명객" }; },
+      load: async () => { if (bridge.fail) throw Object.assign(new Error("못 읽음"), { code: String(bridge.fail) }); return bridge.remote; },
+      save: async (data) => { bridge.saves += 1; bridge.remote = data; },
+      remove: async () => { bridge.remote = null; },
+    },
+  };
+  return bridge;
+}
+const remoteRecords = (karma, at) => JSON.stringify({ format: "wuxia-records", version: 1, legend: { ...loadMeta(), total_karma: karma, current_karma: karma }, save: null, event_log: {}, saved_at: at });
+async function openCloud(bridge, reopened = []) {
+  const mod = await import("../www/js/cloud.js");
+  await mod.startCloud(() => {}, { bridge, timer: false, reopen: () => reopened.push(true) });
+  return mod;
+}
+
+test("계정이 비어 있으면 맞춘 뒤 이 기기의 기록을 남긴다", async () => {
+  storage.clearMemory();
+  const bridge = fakeBridge();
+  const { cloud } = await openCloud(bridge);
+  assert.ok(cloud.ready && cloud.synced);
+  assert.equal(bridge.saves, 1);
+  assert.ok(JSON.parse(bridge.remote).saved_at > 0);
+});
+
+test("계정에 나중 기록이 있으면 묻고, 정할 때까지 남기지 않는다", async () => {
+  storage.clearMemory();
+  const bridge = fakeBridge({ remote: remoteRecords(345, 1000) });
+  const { cloud, saveToCloud, keepLocal } = await openCloud(bridge);
+  assert.equal(cloud.offer?.karma, 345);
+  assert.equal(await saveToCloud(true), false);
+  assert.equal(bridge.saves, 0);
+  keepLocal();
+  assert.equal(cloud.offer, null);
+  // 불러오지 않기로 했으면 다시 열어도 묻지 않는다
+  const again = await openCloud(bridge);
+  assert.equal(again.cloud.offer, null);
+});
+
+test("계정의 기록을 불러오면 이 기기의 기록이 바뀌고 다시 연다", async () => {
+  storage.clearMemory();
+  const reopened = [];
+  const bridge = fakeBridge({ remote: remoteRecords(345, 1000) });
+  const { cloud, restore } = await openCloud(bridge, reopened);
+  assert.ok(await restore(cloud.offer.text));
+  assert.equal(loadMeta().total_karma, 345);
+  assert.equal(reopened.length, 1);
+});
+
+test("처음에 계정을 읽지 못하면 맞출 때까지 계정에 남기지 않는다", async () => {
+  storage.clearMemory();
+  const bridge = fakeBridge({ remote: remoteRecords(345, 1000), fail: 7 });
+  const { cloud, saveToCloud } = await openCloud(bridge);
+  assert.ok(cloud.signedIn && !cloud.synced);
+  assert.equal(await saveToCloud(true), false);
+  assert.equal(JSON.parse(bridge.remote).legend.total_karma, 345);
+  // 앱으로 돌아왔을 때 다시 맞추면 묻는다
+  bridge.fail = null;
+  await bridge.active(true);
+  assert.equal(cloud.offer?.karma, 345);
+  assert.equal(bridge.saves, 0);
+});
+
+test("로그인에 실패하면 오류 번호를 남기고, 기록 오류에서는 번호를 꺼낸다", async () => {
+  storage.clearMemory();
+  const bridge = fakeBridge({ signedIn: false });
+  bridge.cloud.signIn = async () => ({ configured: true, signedIn: false, error: 10 });
+  const { cloud, signInCloud, codeOf } = await openCloud(bridge);
+  assert.equal(await signInCloud(), false);
+  assert.equal(cloud.error, 10);
+  assert.equal(codeOf({ code: "26502" }), 26502);
+  assert.equal(codeOf(new Error("x")), null);
+});
+
+test("계정의 기록을 지우면 다시 남기기를 고를 때까지 남기지 않는다", async () => {
+  storage.clearMemory();
+  const bridge = fakeBridge();
+  const { cloud, removeCloud, saveToCloud, resumeCloud } = await openCloud(bridge);
+  assert.ok(await removeCloud());
+  assert.equal(bridge.remote, null);
+  assert.ok(cloud.off);
+  assert.equal(await saveToCloud(true), false);
+  // 다시 열어도 멈춘 채다
+  const again = await openCloud(bridge);
+  assert.ok(again.cloud.off);
+  assert.equal(bridge.remote, null);
+  assert.ok(await resumeCloud());
+  assert.ok(bridge.remote);
+});
+
+test("계정에 남기는 일은 겹치지 않고 차례로 한다", async () => {
+  storage.clearMemory();
+  const bridge = fakeBridge();
+  let running = 0;
+  let overlap = false;
+  bridge.cloud.save = async (data) => {
+    running += 1;
+    if (running > 1) overlap = true;
+    await new Promise((r) => setTimeout(r, 5));
+    running -= 1;
+    bridge.saves += 1;
+    bridge.remote = data;
+  };
+  const { saveToCloud } = await openCloud(bridge);
+  await Promise.all([saveToCloud(true), saveToCloud(true), saveToCloud(true)]);
+  assert.ok(!overlap);
+  assert.equal(bridge.saves, 4);
+});
+
 test("엉뚱한 파일은 거절한다", () => {
   assert.ok(!importRecords("안녕"));
   assert.ok(!importRecords(JSON.stringify({ a: 1 })));
