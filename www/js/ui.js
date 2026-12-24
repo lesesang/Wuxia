@@ -419,8 +419,24 @@ const when = (at) => {
   return `${d.getMonth() + 1}월 ${d.getDate()}일 ${d.getHours()}시 ${String(d.getMinutes()).padStart(2, "0")}분`;
 };
 const accountName = () => (cloud.name ? `구글 계정 ${esc(cloud.name)}` : "이 구글 계정");
-const withCode = (text, code) => (code === null || code === undefined ? `${text}.` : `${text}(오류 번호 ${code}).`);
-const cloudNote = () => (cloud.note ? `<p class="account-line">${esc(cloud.note)}</p>` : "");
+// 구글이 자주 주는 오류 번호의 까닭. 번호는 문의할 때 쓰도록 함께 적는다
+const CLOUD_REASONS = {
+  4: "다시 로그인해 주세요",
+  7: "인터넷 연결을 확인해 주세요",
+  8: "구글 쪽에 잠시 문제가 있습니다. 조금 뒤에 다시 해 주세요",
+  10: "게임의 플레이 게임즈 설정이 맞지 않습니다",
+  13: "구글 쪽에 잠시 문제가 있습니다. 조금 뒤에 다시 해 주세요",
+  15: "응답이 늦습니다. 조금 뒤에 다시 해 주세요",
+};
+const withCode = (text, code) => {
+  if (code === null || code === undefined) return `${text}.`;
+  const reason = CLOUD_REASONS[code];
+  return reason ? `${text}. ${reason}(오류 번호 ${code}).` : `${text}(오류 번호 ${code}).`;
+};
+const cloudNote = () => {
+  const text = cloud.busy ? "구글 계정과 주고받는 중입니다." : cloud.note;
+  return text ? `<p class="account-line">${esc(text)}</p>` : "";
+};
 
 /** 설정의 구글 계정 줄. 앱 안에서 플레이 게임즈를 쓸 수 있을 때만 보인다 */
 function cloudRow() {

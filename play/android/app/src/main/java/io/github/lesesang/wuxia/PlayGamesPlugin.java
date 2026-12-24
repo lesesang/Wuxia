@@ -29,6 +29,7 @@ import org.json.JSONObject;
  * 게임 화면에서는 play/bridge.js의 AppShell.cloud로 부른다.
  * 플레이 게임즈의 프로젝트 번호(res/values/games.xml)가 비어 있으면 아무것도 하지 않고 configured=false로 답한다.
  * 실패하면 구글이 준 오류 번호를 로그인에서는 error로, 기록을 다룰 때는 거절의 code로 준다.
+ * 남길 때 expect를 받으면, 계정의 기록이 그 이름(save_id)의 기록일 때만 덮어쓰고 아니면 conflict와 계정의 기록을 준다.
  * 플레이 게임즈는 켜는 순간 저절로 로그인을 시도하므로, 구글 계정을 고른 사람에게만 앱을 열 때 켠다(start).
  * 처음 연 사람과 로그인 없이 하는 사람은 로그인 단추를 누를 때 켠다.
  */
@@ -154,10 +155,10 @@ public class PlayGamesPlugin extends Plugin {
                 return;
             }
             try {
-                byte[] raw = snapshot.getSnapshotContents().readFully();
+                String text = textOf(snapshot);
                 snapshots().discardAndClose(snapshot);
                 JSObject result = new JSObject();
-                if (raw != null && raw.length > 0) result.put("data", unpack(raw));
+                if (text != null) result.put("data", text);
                 call.resolve(result);
             } catch (IOException error) {
                 snapshots().discardAndClose(snapshot);
@@ -175,6 +176,8 @@ public class PlayGamesPlugin extends Plugin {
         }
         if (!ready(call)) return;
         String description = call.getString("description", "");
+        // 이 기기가 마지막으로 보거나 남긴 계정의 기록 이름. 없으면 살피지 않고 덮어쓴다
+        String expect = call.getString("expect");
         snapshots().open(SAVE_NAME, true, POLICY).addOnCompleteListener(task -> {
             Snapshot snapshot = task.isSuccessful() ? task.getResult().getData() : null;
             if (snapshot == null) {
@@ -182,6 +185,19 @@ public class PlayGamesPlugin extends Plugin {
                 return;
             }
             try {
+                if (expect != null) {
+                    // 그사이 다른 기기가 남긴 기록이면 덮어쓰지 않고 돌려준다
+                    String current = textOf(snapshot);
+                    String id = current == null ? null : saveIdOf(current);
+                    if (id != null && !id.equals(expect)) {
+                        snapshots().discardAndClose(snapshot);
+                        JSObject result = new JSObject();
+                        result.put("conflict", true);
+                        result.put("data", current);
+                        call.resolve(result);
+                        return;
+                    }
+                }
                 snapshot.getSnapshotContents().writeBytes(pack(data));
             } catch (IOException error) {
                 snapshots().discardAndClose(snapshot);
@@ -213,6 +229,23 @@ public class PlayGamesPlugin extends Plugin {
                     else call.reject("계정의 기록을 지우지 못했습니다", codeOf(deleted.getException()), deleted.getException());
                 }));
         });
+    }
+
+    /** 저장된 게임에 담긴 글. 비어 있으면 null */
+    private static String textOf(Snapshot snapshot) throws IOException {
+        byte[] raw = snapshot.getSnapshotContents().readFully();
+        return raw == null || raw.length == 0 ? null : unpack(raw);
+    }
+
+    /** 게임 기록이면 그 이름(save_id, 예전 기록은 빈 글). 게임 기록이 아니면 null이라 덮어써도 된다 */
+    private static String saveIdOf(String text) {
+        try {
+            JSONObject data = new JSONObject(text);
+            if (!"wuxia-records".equals(data.optString("format"))) return null;
+            return data.optString("save_id", "");
+        } catch (JSONException error) {
+            return null;
+        }
     }
 
     // 저장된 게임 하나의 크기에는 끝이 있어서 줄여 담는다
