@@ -25,7 +25,6 @@ const ui = {
   screen: "title", setupTab: "origin", origin: loadSetup().origin, traits: new Set(loadSetup().traits), difficulty: loadSetup().difficulty,
   modals: [], popsToIgnore: 0, traitFilter: "전체", codexQuery: "", codexFilter: "전체", codexRead: null, legacy: new Set(), legacyDrop: null, shopGroup: {}, person: loadPerson(), shopTab: "origin", shopFrom: "title", modal: null, tab: "enemies", statusTab: "stats", lastTyped: "", bars: null,
 };
-let installPrompt = null;
 const app = () => document.getElementById("app");
 
 const esc = (value) => String(value ?? "").replace(/[&<>"']/g,
@@ -344,41 +343,41 @@ function refreshCodexList() {
 function helpModal() {
   const section = (title, lines) => `<div class="modal-section"><h3>${title}</h3>${lines.map((l) => `<p class="help-line">${l}</p>`).join("")}</div>`;
   const pages = {
-    처음: `${section("목표", ["열 해 뒤 겨울, 천마봉에 올라 천마를 쓰러뜨립니다.", "도중에 쓰러져도 <b>카르마</b>가 남습니다. 카르마로 출신과 자질을 사서 다음 강호행을 더 단단히 준비합니다."])}
+    처음: `${section("목표", ["열 해 뒤 겨울, 천마봉에 올라 천마를 쓰러뜨립니다.", "도중에 쓰러져도 <b>카르마</b>가 남습니다. 카르마로 출신과 자질을 사 두면 다음 강호행을 더 든든히 준비할 수 있습니다."])}
 ${section("한 달", [
-    "<b>탐색</b>: 싸움이나 사건, 기연을 만납니다. 가장 크게 자라지만 위험합니다.",
+    "<b>탐색</b>: 싸움이나 사건, 기연을 만납니다. 가장 크게 자라지만 그만큼 위험합니다.",
     "<b>수련</b>: 외공과 무리, 주무공과 경공이 자랍니다.",
     "<b>운기</b>: 내공과 심경, 심법이 자라고 내력을 되찾습니다.",
     "<b>요양</b>: 체력과 내력을 채우고 내상을 다스립니다.",
     "해마다 마지막 달에는 장터가 열립니다."])}
 ${section("알아 두면 좋은 것", ["달이 시작할 때 저절로 저장됩니다.", "그림을 누르면 크게 봅니다. 만난 사람과 지나온 곳은 강호록의 화첩에 모입니다.", "1할은 열에 하나, 1푼은 백에 하나입니다."])}`,
-    경지: `${section("경지", ["일류, 절정, 초절정, 화경, 현경 순으로 오릅니다. 기량과 <b>실전</b>이 함께 차야 돌파하고, 남은 조건은 화면 위 띠에 나옵니다.", "경지마다 기량이 오를 수 있는 끝이 있습니다. 끝에 막힌 몫은 쌓아 두었다가 경지가 오르면 한꺼번에 풀립니다.", "경지가 오르면 특전이 하나씩 붙고, 지난 특전도 깊어집니다."])}
+    경지: `${section("경지", ["일류, 절정, 초절정, 화경, 현경 순으로 오릅니다. 기량과 <b>실전</b>이 모두 차야 돌파할 수 있고, 무엇이 모자란지는 화면 위 띠에 나옵니다.", "경지마다 기량이 오를 수 있는 끝이 있습니다. 끝에 막혀 오르지 못한 몫은 쌓여 있다가 경지가 오르면 한꺼번에 풀립니다.", "경지가 오르면 특전이 하나씩 붙고, 지난 특전도 깊어집니다."])}
 ${section("실전", ["싸울수록 쌓이고, 쌓일수록 싸움에 강해집니다. 여러 무공을 깊이 익혀 둘수록 돌파에 드는 실전이 줄어듭니다."])}
 ${section("생사경", ["현경 너머의 숨은 경지입니다. 돌파로는 오르지 못하고, 천마를 쓰러뜨린 그 순간에만 판가름 납니다.", "네 기량을 끝까지 닦고 숱한 싸움을 겪은 무인이 여력을 넉넉히 남긴 채 천마를 넘어서면 이릅니다."])}`,
-    무공: `${section("품계", ["<b>기본</b>, <b>명품</b>, <b>상승</b>, <b>일절</b>, <b>신공</b> 순입니다. 성취가 100을 넘으면 다음 품계로 오르고, 상승부터는 무공마다 다른 <b>묘리</b>가 깨어납니다.", "<b>신공</b>은 출신의 이야기에서 얻거나, 성취를 다 채운 일절 무공이 큰 깨달음을 얻어 오릅니다."])}
-${section("쓰는 무공", ["공격, 심법, 경공을 하나씩 골라 씁니다. 새 무공을 얻어도 저절로 바뀌지 않으니 신상의 무공 칸에서 바꿉니다.", "쓰지 않는 무공도 조금씩 힘을 보탭니다. 주무공과 같은 계열이면 더 크게 보태고 주무공의 성취도 빨라집니다.", "성취는 다른 무공으로 옮길 수 있습니다. 높은 품계에서 낮은 품계로 옮길수록 많이 갑니다."])}
+    무공: `${section("품계", ["<b>기본</b>, <b>명품</b>, <b>상승</b>, <b>일절</b>, <b>신공</b> 순입니다. 성취가 100을 넘으면 다음 품계로 오르고, 상승부터는 무공마다 다른 <b>묘리</b>가 깨어납니다.", "<b>신공</b>은 출신의 이야기에서 얻습니다. 성취를 다 채운 일절 무공이 큰 깨달음을 얻어 신공에 오르기도 합니다."])}
+${section("쓰는 무공", ["공격, 심법, 경공을 하나씩 골라 씁니다. 새 무공을 얻어도 저절로 바꿔 쓰지는 않으니, 신상의 무공 칸에서 바꿔 주세요.", "쓰지 않는 무공도 조금씩 힘을 보탭니다. 주무공과 같은 계열이면 더 크게 보태고 주무공의 성취도 빨라집니다.", "성취는 다른 무공으로 옮길 수 있습니다. 높은 품계에서 낮은 품계로 옮길수록 더 많이 옮겨 갑니다."])}
 ${section("위력", ["<b>위력 N배</b>는 맨손을 1배로 친 값입니다. 실제 피해는 네 기량과 병기, 경지에 따라 달라집니다."])}`,
     전투: `${section("싸움", [
     "무공은 내력을 씁니다. 내력이 떨어지면 맨손으로 싸웁니다.",
     "적의 필살기는 한 합 앞서 예고됩니다. 그때 <b>경공</b>으로 흘려내면 다음 공격이 강해집니다.",
     "<b>운기</b>로 기운을 되찾고 점혈을 풉니다. 위험하면 <b>도주</b>할 수 있지만, 줄거리의 싸움과 결전에서는 물러설 수 없습니다.",
-    "약이나 도구는 한 합에 하나까지 합을 쓰지 않고 쓸 수 있습니다.",
+    "약이나 도구는 한 합에 하나까지는 합을 넘기지 않고 쓸 수 있습니다. 하나 더 쓰면 합이 지나갑니다.",
     "내상은 싸움이 끝나도 남아 힘을 깎습니다. 요양으로 다스립니다."])}
 ${section("선천진기", ["강호행마다 한 번, 쓰러지는 순간 마지막 힘을 끌어모아 다시 일어섭니다."])}
 ${section("비무", ["칼끝을 멈추는 겨룸입니다. 져도 죽지 않지만, 얻는 것도 없습니다."])}
 ${section("결전에 달려오는 사람", [`인연을 끝까지 맺은 사람은 천마와의 결전에 달려와 돕습니다. 한 번에 ${MAX_COMPANIONS}명까지 옵니다.`])}`,
     강호: `${section("성향", ["싸움과 선택에 따라 정도, 사도, 마도가 쌓입니다. 가장 높은 길에 따라 받는 혜택이 다르고, 한 길이 깊어질 때마다 그 길의 깨달음을 얻습니다.", "명성이 오르면 강호가 나를 알아보고, 만나는 사람과 적의 태도도 달라집니다."])}
-${section("소속", ["문파나 세력을 도우면 제안이 오고, 받아들이면 소속이 됩니다. 한 번 들어가면 다른 곳에는 들지 않습니다.", "소속 없이 3년 차 늦봄에 이르면 스스로 문을 두드릴 수 있습니다.", "남궁과 하북팽가는 멸문해 출신으로만 고릅니다. 소림은 남자만, 아미는 여자만 받습니다."])}
+${section("소속", ["문파나 세력을 도우면 함께하자는 제안이 오고, 받아들이면 그곳에 몸담게 됩니다. 한 번 몸담으면 다른 곳에는 들어가지 않습니다.", "소속 없이 3년 차 늦봄에 이르면 스스로 문을 두드릴 수 있습니다.", "남궁과 하북팽가는 멸문하여 들어갈 수 없고 출신으로만 고를 수 있습니다. 소림은 남자만, 아미는 여자만 받습니다."])}
 ${section("적", ["내 경지와 가까운 적을 자주 만나고, 성향과 명성에 따라 찾아오는 적도 다릅니다. 이름 있는 자는 쓰러뜨리면 다시 나오지 않습니다.", "깊은 강호의 적은 흡혈, 광기, 반탄 같은 <b>괴공</b>을 지니기도 합니다. 싸움을 시작할 때 알려 줍니다."])}
 ${section("강호의 깊이", [`처음은 <b>${esc(DB.difficulty.levels[DB.difficulty.order[0]].name)}</b>입니다. 천마를 쓰러뜨리면 더 깊은 강호가 열립니다.`, ...DB.difficulty.order.slice(1).map((key) => `<b>${esc(DB.difficulty.levels[key].name)}</b>: ${esc(DB.difficulty.levels[key].desc)}`), "깊을수록 적이 강하고 거두는 것이 줄지만, 카르마를 더 받습니다."])}
-${section("출신의 이야기", ["출신마다 전용 이야기가 있어, 조건을 채우면 반드시 찾아옵니다. 출신의 신공을 주는 이야기는 상점에서 그 출신의 신공 인연을 사야 열립니다."])}`,
+${section("출신의 이야기", ["출신마다 그 출신만의 이야기가 있고, 조건을 채우면 반드시 찾아옵니다. 출신의 신공을 주는 이야기는 상점에서 그 출신의 신공 인연을 사야 열립니다."])}`,
     장터: `${section("장터", ["해마다 마지막 달에 열리고, 달을 쓰지 않습니다. 해가 갈수록 좋은 물건이 나옵니다.", "약과 도구, 쓰지 않는 병장기는 되팔 수 있습니다."])}
 ${section("물건", ["품계는 범품, 양품, 명품, 보물, 신물 순입니다. 명품 이상의 병장기에는 <b>영기</b>가 있고, 병기의 영기는 주무공과 계열이 맞아야 깨어납니다.", "계열이 정해진 도구는 맞지 않으면 절반만 듣습니다."])}
 ${section("수상한 누군가", ["결전 직전 마지막 달에는 장터 대신 수상한 누군가가 보따리를 풉니다. 귀한 것만 비싸게 팝니다."])}`,
-    카르마: `${section("얻는 길", ["멀리 갈수록, 높은 경지에 오를수록, 좋은 결말에 이를수록 많이 받습니다. 이름값, 꺾은 고수, 끝맺은 인연, 소속의 인정처럼 강호에 남긴 자취도 카르마가 됩니다. 처음 이룬 공적과 깊은 강호에서도 더 받습니다.", "써도 누적은 줄지 않고, 누적이 쌓이면 보상을 저절로 받습니다."])}
+    카르마: `${section("얻는 길", ["멀리 갈수록, 높은 경지에 오를수록, 좋은 결말에 이를수록 많이 받습니다. 이름값, 꺾은 고수, 끝맺은 인연, 소속의 인정처럼 강호에 남긴 자취도 카르마가 됩니다. 공적을 처음 이루거나 깊은 강호를 걸으면 더 받습니다.", "카르마를 써도 누적은 줄지 않고, 누적이 쌓일 때마다 보상을 저절로 받습니다."])}
 ${section("상점", ["<b>출신</b>은 새 출신을, <b>자질</b>은 골라 끼우는 타고난 바탕을, <b>기틀</b>은 늘 적용되는 바탕을, <b>인연</b>은 새 이야기와 결전에 달려올 사람을, <b>채비</b>는 다음 강호행 한 번에만 쓰는 준비물을 엽니다.", "출신 전용 항목은 미리 살펴볼 수 있고, 그 출신을 열면 살 수 있습니다."])}
 ${section("외전", ["생사경 결말을 한 번 보면 외전 칸이 열립니다. 천마봉이 아니라 같은 강호의 같은 십 년을 저마다의 목표로 걷는 이야기이고, 길은 본편보다 거칩니다."])}
-${section("장원", [`쌓은 카르마가 ${DB.karma.manor.need_total}에 이르면 열립니다. 카르마로 채를 올려 키우고, 문패를 챙긴 강호행에 나타나 장원의 일과 장원으로 푸는 길이 열립니다.`])}
+${section("장원", [`쌓은 카르마가 ${DB.karma.manor.need_total}에 이르면 열립니다. 카르마로 채를 올려 키우고, 문패를 챙겨 떠난 강호행에 나타납니다. 장원이 있으면 장원의 일이 찾아오고 장원으로 푸는 길도 열립니다.`])}
 ${section("전설의 유산", ["천마를 한 번 쓰러뜨리면 열립니다. 강호행을 끝맺을 때 무공이나 병장기 하나를 남기고, 다음 강호행의 첫 해 안에 그 자취를 찾아 이어받습니다. 상점에서 강화할수록 더 온전히 이어집니다."])}`,
   };
   const page = pages[ui.helpPage] ? ui.helpPage : "처음";
@@ -399,9 +398,8 @@ function settingsModal() {
       <select id="set-speed">${option("0", "바로 표시", speed)}${option("35", "느리게", speed)}${option("18", "보통", speed)}${option("7", "빠르게", speed)}</select></div>
     <div class="setting-row"><label for="set-font">글자 크기</label>
       <select id="set-font">${option("small", "작게", font)}${option("normal", "보통", font)}${option("large", "크게", font)}</select></div>
-    <div class="setting-row"><label for="set-art">그림 보기<br><small class="muted">끄면 글로만 진행하고 데이터를 덜 씁니다</small></label>
+    <div class="setting-row"><label for="set-art">그림 보기<br><small class="muted">끄면 그림 없이 글로만 진행합니다</small></label>
       <input type="checkbox" id="set-art" class="toggle" ${artOn() ? "checked" : ""}></div>
-    ${installPrompt ? `<div class="setting-row"><span>앱처럼 쓰기</span><button class="mini-btn" data-act="install">홈 화면에 추가</button></div>` : ""}
     ${cloudRow()}
     <div class="setting-row"><label for="set-guide">강호행 시작 때 안내문 보기</label>
       <input type="checkbox" id="set-guide" class="toggle" ${storage.get("wuxia-show-guide") === "off" ? "" : "checked"}></div>
@@ -423,10 +421,10 @@ const accountName = () => (cloud.name ? `구글 계정 ${esc(cloud.name)}` : "�
 const CLOUD_REASONS = {
   4: "다시 로그인해 주세요",
   7: "인터넷 연결을 확인해 주세요",
-  8: "구글 쪽에 잠시 문제가 있습니다. 조금 뒤에 다시 해 주세요",
+  8: "구글 쪽에 잠시 문제가 생겼습니다. 조금 있다가 다시 해 주세요",
   10: "게임의 플레이 게임즈 설정이 맞지 않습니다",
-  13: "구글 쪽에 잠시 문제가 있습니다. 조금 뒤에 다시 해 주세요",
-  15: "응답이 늦습니다. 조금 뒤에 다시 해 주세요",
+  13: "구글 쪽에 잠시 문제가 생겼습니다. 조금 있다가 다시 해 주세요",
+  15: "응답이 너무 늦습니다. 조금 있다가 다시 해 주세요",
 };
 const withCode = (text, code) => {
   if (code === null || code === undefined) return `${text}.`;
@@ -434,7 +432,7 @@ const withCode = (text, code) => {
   return reason ? `${text}. ${reason}(오류 번호 ${code}).` : `${text}(오류 번호 ${code}).`;
 };
 const cloudNote = () => {
-  const text = cloud.busy ? "구글 계정과 주고받는 중입니다." : cloud.note;
+  const text = cloud.busy ? "구글 계정과 연결하는 중입니다." : cloud.note;
   return text ? `<p class="account-line">${esc(text)}</p>` : "";
 };
 
@@ -445,44 +443,45 @@ function cloudRow() {
   if (!linked()) {
     // 구글 계정으로 하기로 했는데 로그인되지 않았으면 로그인을 다시 권하고, 그만 쓰려면 로그아웃할 수 있게 한다
     const lapsed = cloud.mode === "google";
-    return `<div class="setting-row"><span>구글 계정<br><small class="muted">${lapsed ? "로그인이 풀렸습니다. 다시 로그인하면 기록이 계정에 남습니다" : "로그인하면 기록이 계정에 저절로 남습니다"}</small></span>
+    return `<div class="setting-row"><span>구글 계정<br><small class="muted">${lapsed ? "로그인이 풀렸습니다. 다시 로그인하면 이어서 저장합니다" : "로그인하면 기록이 계정에도 저절로 저장됩니다"}</small></span>
       <span class="setting-buttons"><button class="mini-btn" data-act="cloud-sign-in"${off}>로그인</button>${lapsed ? `<button class="mini-btn" data-act="cloud-sign-out"${off}>로그아웃</button>` : ""}</span></div>${cloudNote()}`;
   }
-  const state = cloud.off ? "계정에 기록을 남기지 않습니다"
-    : cloud.offer ? "계정에 남긴 기록을 불러올지 아직 정하지 않았습니다"
-    : cloud.synced ? `마지막으로 남긴 때: ${when(cloud.lastAt)}` : "계정의 기록과 아직 맞추지 못했습니다";
-  return `<div class="setting-row"><span>${accountName()}<br><small class="muted">로그인되어 있습니다</small></span>
+  const state = cloud.off ? "계정 저장을 꺼 두었습니다"
+    : cloud.offer ? "계정에 저장된 기록을 불러올지 정해 주세요"
+    : cloud.synced ? `마지막 저장: ${when(cloud.lastAt)}` : "계정의 기록을 아직 확인하지 못했습니다";
+  const who = cloud.name ? `${esc(cloud.name)}${josa(cloud.name, "으로/로")} 로그인되어 있습니다` : "로그인되어 있습니다";
+  return `<div class="setting-row"><span>구글 계정<br><small class="muted">${who}</small></span>
       <button class="mini-btn" data-act="cloud-sign-out"${off}>로그아웃</button></div>
-    <div class="setting-row"><span>계정에 남긴 기록<br><small class="muted">${esc(state)}</small></span>
+    <div class="setting-row"><span>계정 저장<br><small class="muted">${esc(state)}</small></span>
       <span class="setting-buttons"><button class="mini-btn" data-act="open" data-modal="${cloud.offer ? "cloud-offer-modal" : "cloud-load-modal"}"${off}>불러오기</button>
-      ${cloud.off ? `<button class="mini-btn" data-act="cloud-resume"${off}>다시 남기기</button>` : `<button class="mini-btn danger-mini" data-act="open" data-modal="cloud-remove-modal"${off}>지우기</button>`}</span></div>${cloudNote()}`;
+      ${cloud.off ? `<button class="mini-btn" data-act="cloud-resume"${off}>다시 켜기</button>` : `<button class="mini-btn danger-mini" data-act="open" data-modal="cloud-remove-modal"${off}>지우기</button>`}</span></div>${cloudNote()}`;
 }
 
 function cloudModals() {
   if (!cloud.ready) return "";
   return `${askMode() ? modalShell("account-modal", "어떻게 시작할까요?", `
-    <p class="modal-text">구글 계정으로 로그인하면 기록이 계정에 남아, 기기를 바꾸거나 앱을 다시 깔아도 이어서 할 수 있습니다. 한 번 로그인하면 로그아웃할 때까지 앱을 열 때마다 로그인됩니다.</p>
-    <p class="modal-text muted">로그인 없이 시작하면 기록은 이 기기에만 남습니다. 설정에서 언제든 로그인하거나 로그아웃할 수 있습니다.</p>
+    <p class="modal-text">구글 계정으로 로그인하면 기록이 계정에도 저장되어, 기기를 바꾸거나 앱을 다시 설치해도 이어서 할 수 있습니다. 한 번 로그인해 두면 로그아웃하기 전까지는 다시 로그인할 필요가 없습니다.</p>
+    <p class="modal-text muted">로그인 없이 시작하면 기록은 이 기기에만 저장됩니다. 로그인과 로그아웃은 나중에 설정에서 언제든 할 수 있습니다.</p>
     <button class="next-btn" data-act="account-google"${cloud.busy ? " disabled" : ""}>구글 계정으로 시작</button>
     <button class="quiet-btn" data-act="account-guest"${cloud.busy ? " disabled" : ""}>로그인 없이 시작</button>
     ${cloudNote()}`) : ""}
   ${cloud.offer ? modalShell("cloud-offer-modal", "기록을 불러올까요?", `
-    <p class="modal-text">${accountName()}에 남긴 기록이 있습니다. 내 계정이 맞으면 불러옵니다.</p>
-    <p class="modal-text muted">불러오지 않으면 이 기기에서 이어 가는 기록이 계정의 기록을 덮어씁니다. 정할 때까지는 계정에 아무것도 남기지 않습니다.</p>
+    <p class="modal-text">${accountName()}에 저장된 기록이 있습니다. 내 계정이 맞다면 불러오세요.</p>
+    <p class="modal-text muted">불러오지 않으면 이 기기의 기록이 계정의 기록 위에 저장됩니다. 정하기 전까지는 계정에 저장하지 않습니다.</p>
     <button class="next-btn" data-act="cloud-offer-load">불러온다</button>
     <button class="quiet-btn" data-act="cloud-offer-keep">불러오지 않는다</button>`) : ""}
   ${modalShell("cloud-load-modal", "기록을 불러올까요?", `
-    <p class="modal-text">${accountName()}에 남긴 기록을 불러옵니다. 내 계정이 맞는지 확인하세요.</p>
-    <p class="modal-text muted">이 기기의 기록은 계정의 기록으로 바뀝니다.</p>
+    <p class="modal-text">${accountName()}에 저장된 기록을 불러옵니다. 내 계정이 맞는지 확인해 주세요.</p>
+    <p class="modal-text muted">지금 이 기기의 기록은 계정의 기록으로 바뀝니다.</p>
     <button class="danger-btn" data-act="cloud-load">불러온다</button>`)}
   ${modalShell("cloud-remove-modal", "계정의 기록을 지울까요?", `
-    <p class="modal-text">${accountName()}에 남긴 강호행 기록을 지웁니다. 이 기기의 기록은 그대로 남습니다.</p>
-    <p class="modal-text muted">지운 뒤에는 설정에서 다시 남기기를 누를 때까지 이 기기의 기록을 계정에 남기지 않습니다.</p>
+    <p class="modal-text">${accountName()}에 저장된 강호행 기록을 지웁니다. 이 기기의 기록은 지워지지 않습니다.</p>
+    <p class="modal-text muted">지운 뒤에는 설정에서 계정 저장을 다시 켜기 전까지 계정에 저장하지 않습니다.</p>
     <button class="danger-btn" data-act="cloud-remove">지운다</button>`)}`;
 }
 
 const loginFailed = (error) => (error
-  ? withCode("로그인했지만 계정의 기록을 읽지 못했습니다", codeOf(error))
+  ? withCode("로그인은 했지만 계정의 기록을 확인하지 못했습니다", codeOf(error))
   : withCode("로그인하지 못했습니다", cloud.error));
 
 /** 기다리는 동안 단추를 막고, 끝나면 계정 줄 아래에 결과를 적는다. failed는 실패한 까닭(오류)을 받아 문장을 만든다 */
@@ -1016,7 +1015,7 @@ function statusModal() {
   const bag = inventory.map(([key, count]) => `<div class="skill-row"><div class="skill-head">
     <span>${esc(DB.market[key].name)} ${count}개 <span class="skill-meta">${esc(itemGrade(key))}</span><br><span class="skill-meta">${esc(DB.market[key].desc)}</span></span>
     ${!game.battle && p.alive && !DB.market[key].battle_only ? `<button class="mini-btn" data-act="use-item" data-key="${esc(key)}">사용</button>` : ""}</div></div>`).join("")
-    || `<p class="codex-empty">장터에서 산 상비약과 도구가 이곳에 들어옵니다.</p>`;
+    || `<p class="codex-empty">아직 지닌 상비약과 도구가 없습니다. 장터에서 살 수 있습니다.</p>`;
 
   const vet = veteranBonus(p);
   const panels = {
@@ -1078,7 +1077,7 @@ function standBox(p, b) {
   return `<div class="stand-overlay" role="dialog" aria-modal="true"><div class="stand-box">
       <h2>${esc(b.enemy.name)} 앞에서 쓰러진다</h2>
       <p>${esc(line)}</p>
-      <p class="stand-note">선천진기를 일으키면 체력과 내력이 최대의 절반만큼 차오르고, 이 싸움 동안 위력이 오르고 받는 피해가 줍니다. 남은 선천진기 ${p.revives}번.</p>
+      <p class="stand-note">선천진기를 일으키면 체력과 내력이 최대의 절반까지 차오르고, 이 싸움이 끝날 때까지 위력이 오르고 받는 피해가 줄어듭니다. 남은 선천진기 ${p.revives}번.</p>
       <button class="next-btn" data-act="stand" data-gather="1">선천진기를 일으킨다</button>
       <button class="danger-btn" data-act="stand" data-gather="">여기서 눈을 감는다</button>
     </div></div>`;
@@ -1280,7 +1279,7 @@ function renderEnding() {
       ${ending.key === "생사경" ? `<div class="run-facts saengsa-stats"><div><b>${p.external}</b>외공</div><div><b>${p.internal}</b>내공</div><div><b>${p.martial}</b>무리</div><div><b>${p.mind}</b>심경</div></div>` : ""}
       <p class="karma-gain">카르마 +${ending.karma} (보유 ${meta.current_karma}, 누적 ${meta.total_karma})</p>
       <p class="karma-lines">${(ending.karmaLines || []).map(esc).join(", ")}</p>
-      <p class="ending-hint">카르마로 출신과 자질, 기틀, 인연, 유산을 얻어 다시 도전할 수 있습니다. 첫 화면의 상점에서 살 수 있습니다.</p>
+      <p class="ending-hint">첫 화면의 카르마 상점에서 출신과 자질, 기틀, 인연, 유산을 사서 다시 도전할 수 있습니다.</p>
       <div class="run-facts">
         <div><b>${esc(p.realm)}</b>경지</div><div><b>${esc(byname(p))}</b>별호</div>
         <div><b>${Math.min(p.turn, p.maxTurn)}달</b>진행</div><div><b>${p.kills}명</b>처치</div>
@@ -1416,7 +1415,7 @@ function renderTurn() {
   const lowHp = p.hp < p.maxHp() * 0.45;
   const lowQi = p.qi < p.maxQi() * 0.25;
   const needRest = lowHp || lowQi || p.injury >= 2;
-  const advice = lowHp ? "체력이 낮습니다. 탐색 전에 요양하는 것이 안전합니다."
+  const advice = lowHp ? "체력이 낮습니다. 탐색하기 전에 요양해 두는 편이 안전합니다."
     : p.injury >= 2 ? "내상이 깊습니다. 요양하면 나아집니다."
       : lowQi ? "내력이 부족합니다. 요양이나 운기로 채우세요." : null;
   const action = (value, label, note, extra = "") => `<button class="act-btn${extra}" data-act="action" data-action="${value}">${label}<small>${note}</small></button>`;
@@ -1607,7 +1606,7 @@ function whenLate(fn) {
   if (DB.lateReady) return fn();
   document.body.classList.add("waiting");
   return ensureLateData()
-    .then(fn, () => { app().insertAdjacentHTML("afterbegin", `<p class="boot-message" role="alert">이야기 자료를 다 받지 못했습니다. 인터넷 연결을 확인한 뒤 다시 눌러 주세요.</p>`); })
+    .then(fn, () => { app().insertAdjacentHTML("afterbegin", `<p class="boot-message" role="alert">이야기를 다 불러오지 못했습니다. 다시 눌러 주세요.</p>`); })
     .finally(() => document.body.classList.remove("waiting"));
 }
 
@@ -1697,7 +1696,7 @@ const actions = {
     render();
   },
   "cloud-sign-in": () => cloudTask(signInCloud, "", loginFailed),
-  "cloud-sign-out": () => cloudTask(signOutCloud, "로그아웃했습니다. 기록은 이 기기에만 남습니다.", () => "로그아웃하지 못했습니다."),
+  "cloud-sign-out": () => cloudTask(signOutCloud, "로그아웃했습니다. 이제 기록은 이 기기에만 저장됩니다.", () => "로그아웃하지 못했습니다."),
   // 처음 묻는 창. 로그인하지 못하면 창을 다시 열어 까닭을 보인다
   "account-google": async () => {
     closeModal();
@@ -1705,19 +1704,12 @@ const actions = {
     if (cloud.mode !== "google") openModal("account-modal");
   },
   "account-guest": () => { closeModal(); chooseGuest(); },
-  "cloud-load": () => { closeModal(); cloudTask(restore, "", (error) => (error ? withCode("계정의 기록을 읽지 못했습니다", codeOf(error)) : "계정에 남긴 기록이 없습니다.")); },
-  "cloud-remove": () => { closeModal(); cloudTask(removeCloud, "구글 계정의 기록을 지웠습니다.", (error) => withCode("기록을 지우지 못했습니다", codeOf(error))); },
-  "cloud-resume": () => cloudTask(resumeCloud, "다시 계정에 기록을 남깁니다.", (error) => withCode("기록을 남기지 못했습니다", codeOf(error))),
+  "cloud-load": () => { closeModal(); cloudTask(restore, "", (error) => (error ? withCode("계정의 기록을 불러오지 못했습니다", codeOf(error)) : "계정에 저장된 기록이 없습니다.")); },
+  "cloud-remove": () => { closeModal(); cloudTask(removeCloud, "계정에 저장된 기록을 지웠습니다.", (error) => withCode("기록을 지우지 못했습니다", codeOf(error))); },
+  "cloud-resume": () => cloudTask(resumeCloud, "계정 저장을 다시 켰습니다.", (error) => withCode("계정에 저장하지 못했습니다", codeOf(error))),
   "cloud-offer-load": () => { closeModal(); cloudTask(() => restore(cloud.offer.text), "", (error) => withCode("기록을 불러오지 못했습니다", codeOf(error))); },
   "cloud-offer-keep": () => { closeModal(); keepLocal(); },
   leave: () => { shell?.close(); },
-  install: async () => {
-    if (!installPrompt) return;
-    installPrompt.prompt();
-    await installPrompt.userChoice;
-    installPrompt = null;
-    render();
-  },
 };
 
 function closeModalQuietly() {
@@ -1832,11 +1824,6 @@ export function installInput() {
       return;
     }
     dropTopModal();
-  });
-
-  window.addEventListener("beforeinstallprompt", (event) => {
-    event.preventDefault();
-    installPrompt = event;
   });
 }
 

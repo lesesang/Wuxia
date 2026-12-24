@@ -13,8 +13,8 @@ async function boot() {
   try {
     await loadDataInBrowser();
   } catch (error) {
-    document.getElementById("app").innerHTML = `<div class="boot-message"><p>게임 데이터를 읽지 못했습니다.</p>
-      <p>인터넷 연결을 확인한 뒤 다시 시도하세요.</p><button class="next-btn" id="boot-retry">다시 시도</button></div>`;
+    document.getElementById("app").innerHTML = `<div class="boot-message"><p>게임을 여는 중에 문제가 생겼습니다.</p>
+      <p>잠시 뒤에 다시 열어 주세요.</p><button class="next-btn" id="boot-retry">다시 열기</button></div>`;
     document.getElementById("boot-retry").addEventListener("click", () => location.reload());
     throw error;
   }
