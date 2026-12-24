@@ -23,7 +23,7 @@ globalThis.AppShell = {
   close: () => App.exitApp(),
   /** 플레이에 올린 판 번호(versionName) */
   version: async () => (await App.getInfo()).version,
-  /** 구글 계정(플레이 게임즈). status와 signIn은 { configured, signedIn, name }을 준다 */
+  /** 구글 계정(플레이 게임즈). status와 signIn은 { configured, signedIn, name, id, error }를 준다(id는 계정을 가리는 번호, error는 구글의 오류 번호) */
   cloud: {
     status: () => PlayGames.status(),
     signIn: () => PlayGames.signIn(),

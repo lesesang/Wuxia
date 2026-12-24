@@ -897,13 +897,14 @@ test("구글 계정에 남긴 기록(남긴 때가 붙은 것)도 가져오고 �
 // ---------- 구글 계정에 남기기(cloud.js) ----------
 
 /** 앱 다리를 흉내 낸다. remote는 계정에 남은 기록, fail은 load가 낼 오류 번호 */
-function fakeBridge({ signedIn = true, remote = null, fail = null } = {}) {
+/** id를 주면 로그인한 계정을 가리는 번호도 답한다 */
+function fakeBridge({ signedIn = true, remote = null, fail = null, id = "" } = {}) {
   const bridge = {
-    signedIn, remote, fail, saves: 0, signIns: 0, active: null,
+    signedIn, remote, fail, id, saves: 0, signIns: 0, active: null,
     onActive(handler) { bridge.active = handler; },
     cloud: {
-      status: async () => ({ configured: true, signedIn: bridge.signedIn, name: "무명객" }),
-      signIn: async () => { bridge.signIns += 1; bridge.signedIn = true; return { configured: true, signedIn: true, name: "무명객" }; },
+      status: async () => ({ configured: true, signedIn: bridge.signedIn, name: "무명객", id: bridge.signedIn ? bridge.id : "" }),
+      signIn: async () => { bridge.signIns += 1; bridge.signedIn = true; return { configured: true, signedIn: true, name: "무명객", id: bridge.id }; },
       load: async () => { if (bridge.fail) throw Object.assign(new Error("못 읽음"), { code: String(bridge.fail) }); return bridge.remote; },
       save: async (data) => { bridge.saves += 1; bridge.remote = data; },
       remove: async () => { bridge.remote = null; },
@@ -992,6 +993,38 @@ test("계정의 기록을 지우면 다시 남기기를 고를 때까지 남기�
   assert.equal(bridge.remote, null);
   assert.ok(await resumeCloud());
   assert.ok(bridge.remote);
+});
+
+test("지운 뒤 다시 남길 때 그사이 다른 기기가 남긴 기록이 있으면 덮어쓰지 않고 묻는다", async () => {
+  storage.clearMemory();
+  const bridge = fakeBridge();
+  const { cloud, removeCloud, resumeCloud, recordSummary } = await openCloud(bridge);
+  assert.ok(await removeCloud());
+  bridge.remote = remoteRecords(900, Date.now() + 1000);
+  const saves = bridge.saves;
+  assert.ok(await resumeCloud());
+  assert.ok(cloud.offer);
+  assert.equal(bridge.saves, saves);
+  assert.equal(recordSummary(bridge.remote).karma, 900);
+});
+
+test("다른 구글 계정으로 로그인하면 그 계정의 기록을 덮어쓰지 않고 묻는다", async () => {
+  storage.clearMemory();
+  const bridge = fakeBridge({ id: "계정갑" });
+  const first = await openCloud(bridge);
+  assert.ok(first.linked());
+  assert.equal(JSON.parse(storage.get("wuxia-cloud")).who, "계정갑");
+  await first.removeCloud();
+  // 다른 계정에는 이 기기가 마지막으로 맞춘 때보다 앞서 남긴 기록이 있다
+  bridge.id = "계정을";
+  bridge.remote = remoteRecords(321, 5);
+  const saves = bridge.saves;
+  const again = await openCloud(bridge);
+  assert.equal(JSON.parse(storage.get("wuxia-cloud")).who, "계정을");
+  assert.ok(again.cloud.offer);
+  assert.ok(!again.cloud.off);
+  assert.equal(bridge.saves, saves);
+  assert.equal(again.recordSummary(bridge.remote).karma, 321);
 });
 
 test("처음 열면 구글 계정으로 할지 묻고, 고르기 전에는 계정을 쓰지 않는다", async () => {
