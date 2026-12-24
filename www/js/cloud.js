@@ -1,6 +1,8 @@
 // 구글 계정(플레이 게임즈)에 기록을 남기고 불러온다. 앱 안에서만 쓰인다(platform.js의 shell.cloud).
-// 앱을 열면 로그인을 확인하고, 계정의 기록과 맞춘 뒤에야 이 기기의 기록(카르마, 강호록, 진행 중인 달)을 남긴 때(saved_at)와 함께 남긴다.
-// 이 기기가 계정과 마지막으로 맞춘 때(wuxia-cloud의 at)보다 나중에 남긴 기록이 계정에 있으면, 계정 이름을 보여 주고 불러올지 묻는다.
+// 앱을 열면 로그인을 확인하고, 계정의 기록과 맞춘 뒤에야 이 기기의 기록(카르마, 강호록, 진행 중인 달)을 남긴 때(saved_at), 이름(save_id)과 함께 남긴다.
+// 이 기기는 마지막으로 보거나 남긴 계정의 기록 이름(wuxia-cloud의 seen)을 둔다. 계정의 기록이 그 기록이 아니면(그사이 다른 기기가 남겼으면)
+// 내용이 같지 않은 한 계정 이름을 보여 주고 불러올지 묻는다. 기기의 시계는 서로 어긋날 수 있어 남긴 때로 가리지 않는다(이름이 없는 예전 기록만 때로 가린다).
+// 남길 때도 계정의 기록이 그 기록일 때만 덮어쓰고(PlayGamesPlugin.save의 expect), 앱으로 돌아올 때마다 계정의 기록을 다시 살핀다.
 // 계정의 기록을 지우면 이 기기에서는 다시 남기기를 고를 때까지 남기지 않는다(wuxia-cloud의 off).
 // 처음 연 사람에게는 구글 계정으로 할지 로그인 없이 할지 묻고(wuxia-cloud의 mode), 구글 계정으로 했으면 로그아웃할 때까지
 // 앱을 열 때마다 로그인한다. 플레이 게임즈에는 로그아웃이 없어서 로그아웃은 이 게임이 계정을 쓰지 않게 하는 것이다.
@@ -35,9 +37,10 @@ function readStamp() {
     const at = Number(data?.at) || 0;
     const mode = ["google", "guest"].includes(data?.mode) ? data.mode : "";
     // 계정 선택이 생기기 전에 계정에 남긴 적이 있으면 구글 계정을 고른 것으로 본다(PlayGamesPlugin.chosen과 같게)
-    return { at, off: !!data?.off, mode: mode || (at > 0 ? "google" : ""), who: typeof data?.who === "string" ? data.who : "" };
+    const text = (v) => (typeof v === "string" ? v : "");
+    return { at, off: !!data?.off, mode: mode || (at > 0 ? "google" : ""), who: text(data?.who), seen: text(data?.seen) };
   } catch {
-    return { at: 0, off: false, mode: "", who: "" };
+    return { at: 0, off: false, mode: "", who: "", seen: "" };
   }
 }
 function writeStamp(change) {
@@ -54,27 +57,87 @@ export function codeOf(error) {
   return Number.isFinite(code) ? code : null;
 }
 
-/** 계정과 주고받는 일은 하나씩 차례로 한다 */
+// 구글이 로그인이 필요하다고 답하는 번호(CommonStatusCodes.SIGN_IN_REQUIRED)
+const SIGN_IN_REQUIRED = 4;
+
+/** 계정과 주고받는 일은 하나씩 차례로 한다. 그사이 로그인이 풀렸으면 풀린 것으로 보인다 */
 function inTurn(task) {
-  const run = queue.then(task, task);
+  const run = queue.then(task, task).catch((error) => {
+    if (codeOf(error) === SIGN_IN_REQUIRED && cloud.signedIn) {
+      cloud.signedIn = false;
+      cloud.synced = false;
+      redraw();
+    }
+    throw error;
+  });
   queue = run.catch(() => {});
   return run;
 }
 
-/** 이 기기의 기록 한 벌. 남긴 때는 따로 붙인다 */
+/** 남길 때마다 붙이는 이름 */
+function newSaveId() {
+  try {
+    if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID();
+  } catch {
+    // 아래의 이름을 쓴다
+  }
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+/** 이 기기의 기록 한 벌. 남긴 때와 이름은 따로 붙인다 */
 function localRecords() {
   flushEventLog();
   return exportRecords();
 }
 
-/** 계정에 남긴 기록의 요약 */
+/** 계정에 남긴 기록의 요약. 게임 기록이 아니면 null */
 export function recordSummary(text) {
   try {
     const data = JSON.parse(text);
-    return { karma: data.legend?.total_karma ?? 0, runs: data.legend?.runs?.length ?? 0, at: data.saved_at || 0, playing: !!data.save };
+    if (data?.format !== "wuxia-records") return null;
+    return {
+      karma: data.legend?.total_karma ?? 0, runs: data.legend?.runs?.length ?? 0, at: Number(data.saved_at) || 0,
+      playing: !!data.save, id: typeof data.save_id === "string" ? data.save_id : "",
+    };
   } catch {
     return null;
   }
+}
+
+/** 계정의 기록이 이 기기의 기록과 같은지. 남긴 때와 이름은 빼고 견준다 */
+function sameRecords(text, local) {
+  try {
+    const remote = JSON.parse(text);
+    delete remote.saved_at;
+    delete remote.save_id;
+    return JSON.stringify(remote) === JSON.stringify(JSON.parse(local));
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * 계정의 기록을 살핀다. 비었거나, 이 기기가 마지막으로 보거나 남긴 그 기록이거나, 내용이 같으면 맞춘 것으로 하고 true.
+ * 그사이 다른 기기가 남긴 기록이면 불러올지 물을 것으로 두고 false
+ */
+function judge(text) {
+  const remote = text ? recordSummary(text) : null;
+  if (!remote) return true;
+  const stamp = readStamp();
+  const local = localRecords();
+  if (sameRecords(text, local)) {
+    writeStamp({ seen: remote.id, at: remote.at || stamp.at });
+    lastText = local;
+    return true;
+  }
+  if (remote.id ? remote.id === stamp.seen : remote.at <= stamp.at) {
+    writeStamp({ seen: remote.id });
+    return true;
+  }
+  cloud.offer = { text, ...remote };
+  cloud.synced = false;
+  redraw();
+  return false;
 }
 
 function apply(status) {
@@ -91,7 +154,7 @@ function apply(status) {
     return;
   }
   // 다른 계정이다. 그 계정과는 처음 맞추고, 지난 계정에서 멈춘 것도 풀린다
-  writeStamp({ who: id, at: 0, off: false });
+  writeStamp({ who: id, at: 0, off: false, seen: "" });
   cloud.synced = false;
   cloud.offer = null;
   lastText = null;
@@ -142,23 +205,17 @@ async function refresh() {
     if (!cloud.signedIn) return;
     redraw();
   }
-  await sync();
+  // 그사이 다른 기기에서 남겼을 수 있어 맞춘 뒤에도 다시 살핀다
+  await sync(true);
 }
 
-/** 계정의 기록과 이 기기의 기록을 맞춘다. 맞추기 전에는 계정에 남기지 않는다 */
-async function sync() {
-  if (!linked() || cloud.synced || cloud.offer || cloud.off) return;
-  await inTurn(async () => {
-    const text = await api().load();
-    const remote = text && recordSummary(text);
-    if (remote && remote.at > readStamp().at) {
-      cloud.offer = { text, ...remote };
-      redraw();
-      return;
-    }
-    cloud.synced = true;
-  });
-  if (cloud.synced) await saveToCloud();
+/** 계정의 기록과 이 기기의 기록을 맞춘다. 맞추기 전에는 계정에 남기지 않는다. recheck면 맞춘 뒤에도 다시 살핀다 */
+async function sync(recheck = false) {
+  if (!linked() || cloud.offer || cloud.off || (cloud.synced && !recheck)) return;
+  const ok = await inTurn(async () => judge(await api().load()));
+  if (!ok || !linked() || cloud.off) return;
+  cloud.synced = true;
+  await saveToCloud();
 }
 
 /** 로그인(처음 묻는 창의 구글 계정으로 시작과 설정의 로그인). 플레이 게임즈의 로그인 창을 띄운다. 로그인하지 못하면 false */
@@ -199,11 +256,14 @@ export function saveToCloud(force = false) {
     const records = localRecords();
     if (!force && records === lastText) return false;
     const at = Date.now();
-    const data = JSON.stringify({ ...JSON.parse(records), saved_at: at });
+    const id = newSaveId();
+    const data = JSON.stringify({ ...JSON.parse(records), saved_at: at, save_id: id });
     const meta = loadMeta();
-    await api().save(data, `카르마 ${meta.total_karma}, 강호행 ${meta.runs.length}번`);
+    const result = await api().save(data, `카르마 ${meta.total_karma}, 강호행 ${meta.runs.length}번`, readStamp().seen);
+    // 그사이 다른 기기가 남겼으면 덮어쓰지 않고 묻는다(내용이 같으면 그대로 맞춘다)
+    if (result?.conflict) return judge(result.data);
     lastText = records;
-    writeStamp({ at });
+    writeStamp({ at, seen: id });
     redraw();
     return true;
   });
@@ -213,16 +273,17 @@ export function saveToCloud(force = false) {
 export async function restore(text = null) {
   const data = text || await inTurn(() => api().load());
   if (!data || !importRecords(data)) return false;
-  writeStamp({ at: recordSummary(data)?.at || Date.now() });
+  const remote = recordSummary(data);
+  writeStamp({ at: remote?.at || Date.now(), seen: remote?.id || "" });
   cloud.offer = null;
   await storage.settled();
   reopen();
   return true;
 }
 
-/** 묻는 창에서 불러오지 않기로 했을 때. 다시 묻지 않고, 이 기기에서 기록이 바뀌면 그때 계정에 남긴다 */
+/** 묻는 창에서 불러오지 않기로 했을 때. 그 기록은 다시 묻지 않고, 이 기기에서 기록이 바뀌면 그때 계정에 남긴다 */
 export function keepLocal() {
-  if (cloud.offer) writeStamp({ at: cloud.offer.at });
+  if (cloud.offer) writeStamp({ at: cloud.offer.at, seen: cloud.offer.id });
   cloud.offer = null;
   cloud.synced = true;
   lastText = localRecords();
@@ -234,7 +295,7 @@ export async function removeCloud() {
   if (!api() || !linked()) return false;
   await inTurn(() => api().remove());
   lastText = null;
-  writeStamp({ at: 0, off: true });
+  writeStamp({ at: 0, off: true, seen: "" });
   redraw();
   return true;
 }

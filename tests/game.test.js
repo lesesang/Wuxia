@@ -890,7 +890,7 @@ test("구글 계정에 남긴 기록(남긴 때가 붙은 것)도 가져오고 �
   storage.clearMemory();
   assert.ok(importRecords(text));
   assert.equal(loadMeta().total_karma, 42);
-  assert.deepEqual(recordSummary(text), { karma: 42, runs: 0, at: 1234, playing: false });
+  assert.deepEqual(recordSummary(text), { karma: 42, runs: 0, at: 1234, playing: false, id: "" });
   assert.equal(recordSummary("안녕"), null);
 });
 
@@ -906,13 +906,22 @@ function fakeBridge({ signedIn = true, remote = null, fail = null, id = "" } = {
       status: async () => ({ configured: true, signedIn: bridge.signedIn, name: "무명객", id: bridge.signedIn ? bridge.id : "" }),
       signIn: async () => { bridge.signIns += 1; bridge.signedIn = true; return { configured: true, signedIn: true, name: "무명객", id: bridge.id }; },
       load: async () => { if (bridge.fail) throw Object.assign(new Error("못 읽음"), { code: String(bridge.fail) }); return bridge.remote; },
-      save: async (data) => { bridge.saves += 1; bridge.remote = data; },
+      // PlayGamesPlugin.save처럼, 계정의 기록이 expect라는 이름의 기록이 아니면 덮어쓰지 않고 돌려준다
+      save: async (data, description, expect) => {
+        let current = null;
+        try { current = bridge.remote && JSON.parse(bridge.remote); } catch { current = null; }
+        if (expect !== undefined && current?.format === "wuxia-records" && (current.save_id || "") !== expect) return { conflict: true, data: bridge.remote };
+        bridge.saves += 1;
+        bridge.remote = data;
+        return {};
+      },
       remove: async () => { bridge.remote = null; },
     },
   };
   return bridge;
 }
-const remoteRecords = (karma, at) => JSON.stringify({ format: "wuxia-records", version: 1, legend: { ...loadMeta(), total_karma: karma, current_karma: karma }, save: null, event_log: {}, saved_at: at });
+/** 다른 기기가 계정에 남긴 기록. id를 주지 않으면 이름이 없는 예전 기록이다 */
+const remoteRecords = (karma, at, id) => JSON.stringify({ format: "wuxia-records", version: 1, legend: { ...loadMeta(), total_karma: karma, current_karma: karma }, save: null, event_log: {}, saved_at: at, ...(id ? { save_id: id } : {}) });
 /** mode는 이 기기에서 고른 방식. 따로 주지 않으면 구글 계정으로 하기로 한 기기다 */
 async function openCloud(bridge, reopened = [], mode = "google") {
   if (mode !== null && !storage.get("wuxia-cloud")) storage.set("wuxia-cloud", JSON.stringify({ mode }));
@@ -1025,6 +1034,64 @@ test("다른 구글 계정으로 로그인하면 그 계정의 기록을 덮어�
   assert.ok(!again.cloud.off);
   assert.equal(bridge.saves, saves);
   assert.equal(again.recordSummary(bridge.remote).karma, 321);
+});
+
+test("다른 기기가 남긴 기록은 그 기기의 시계가 늦어도 알아보고 묻는다", async () => {
+  storage.clearMemory();
+  const bridge = fakeBridge();
+  const { cloud } = await openCloud(bridge);
+  assert.ok(cloud.synced);
+  assert.ok(JSON.parse(storage.get("wuxia-cloud")).seen);
+  // 시계가 한참 늦은 다른 기기가 남겼다. 앱으로 돌아오면 다시 살핀다
+  bridge.remote = remoteRecords(777, 1, "다른기기");
+  await bridge.active(true);
+  assert.ok(cloud.offer);
+  assert.equal(cloud.offer.karma, 777);
+});
+
+test("맞춘 뒤에 다른 기기가 남겼으면 남길 때 덮어쓰지 않고 묻는다", async () => {
+  storage.clearMemory();
+  const bridge = fakeBridge();
+  const { cloud, saveToCloud, keepLocal } = await openCloud(bridge);
+  bridge.remote = remoteRecords(555, 1, "다른기기");
+  const saves = bridge.saves;
+  assert.equal(await saveToCloud(true), false);
+  assert.equal(bridge.saves, saves);
+  assert.ok(cloud.offer);
+  assert.ok(!cloud.synced);
+  // 불러오지 않기로 하면 그 기록 위에 덮어쓸 수 있다
+  keepLocal();
+  assert.ok(await saveToCloud(true));
+  assert.equal(bridge.saves, saves + 1);
+  assert.notEqual(JSON.parse(bridge.remote).save_id, "다른기기");
+});
+
+test("계정의 기록이 이 기기와 같으면 이름이 달라도 묻지 않고 맞춘다", async () => {
+  storage.clearMemory();
+  const meta = loadMeta();
+  meta.total_karma = 4321;
+  saveMeta(meta);
+  const { exportRecords } = await import("../www/js/meta.js");
+  const bridge = fakeBridge({ remote: JSON.stringify({ ...JSON.parse(exportRecords()), saved_at: 99, save_id: "다른기기" }) });
+  const { cloud } = await openCloud(bridge);
+  assert.ok(!cloud.offer);
+  assert.ok(cloud.synced);
+  assert.equal(bridge.saves, 0);
+  assert.equal(JSON.parse(storage.get("wuxia-cloud")).seen, "다른기기");
+});
+
+test("기록을 다루다 로그인이 풀렸다는 답을 받으면 풀린 것으로 보이고, 다시 로그인하면 이어 간다", async () => {
+  storage.clearMemory();
+  const bridge = fakeBridge();
+  const { cloud, linked, signInCloud } = await openCloud(bridge);
+  assert.ok(linked());
+  bridge.fail = 4;
+  await bridge.active(true);
+  assert.ok(!cloud.signedIn);
+  assert.equal(cloud.mode, "google");
+  bridge.fail = null;
+  assert.ok(await signInCloud());
+  assert.ok(cloud.synced);
 });
 
 test("처음 열면 구글 계정으로 할지 묻고, 고르기 전에는 계정을 쓰지 않는다", async () => {

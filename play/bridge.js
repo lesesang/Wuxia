@@ -28,7 +28,8 @@ globalThis.AppShell = {
     status: () => PlayGames.status(),
     signIn: () => PlayGames.signIn(),
     load: async () => (await PlayGames.load()).data || null,
-    save: (data, description) => PlayGames.save({ data, description }),
+    /** expect는 이 기기가 마지막으로 본 계정의 기록 이름. 그사이 다른 기기가 남겼으면 { conflict, data }를 주고 덮어쓰지 않는다 */
+    save: (data, description, expect) => PlayGames.save({ data, description, expect }),
     remove: () => PlayGames.remove(),
   },
 };
