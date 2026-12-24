@@ -4,6 +4,7 @@
 // 계정의 기록을 지우면 이 기기에서는 다시 남기기를 고를 때까지 남기지 않는다(wuxia-cloud의 off).
 // 처음 연 사람에게는 구글 계정으로 할지 로그인 없이 할지 묻고(wuxia-cloud의 mode), 구글 계정으로 했으면 로그아웃할 때까지
 // 앱을 열 때마다 로그인한다. 플레이 게임즈에는 로그아웃이 없어서 로그아웃은 이 게임이 계정을 쓰지 않게 하는 것이다.
+// 이 기기가 맞춘 계정(wuxia-cloud의 who)과 다른 계정으로 로그인하면, 그 계정과는 처음 맞추는 것으로 본다.
 import { exportRecords, flushEventLog, importRecords, loadMeta } from "./meta.js";
 import { shell } from "./platform.js";
 import { storage } from "./storage.js";
@@ -16,7 +17,7 @@ const AUTO_SAVE_MS = 5 * 60 * 1000;
  * synced는 이번에 연 뒤 계정과 맞췄는지, offer는 불러올지 물을 계정의 기록, off는 이 기기에서 남기기를 멈췄는지,
  * note는 마지막 일의 결과, error는 구글이 준 오류 번호
  */
-export const cloud = { ready: false, mode: "", signedIn: false, name: "", lastAt: 0, off: false, synced: false, busy: false, offer: null, note: "", error: null };
+export const cloud = { ready: false, mode: "", signedIn: false, name: "", id: "", lastAt: 0, off: false, synced: false, busy: false, offer: null, note: "", error: null };
 /** 구글 계정으로 하기로 했고 로그인되어 있다 */
 export const linked = () => cloud.mode === "google" && cloud.signedIn;
 /** 처음 열어서 어떻게 할지 물어야 한다 */
@@ -34,9 +35,9 @@ function readStamp() {
     const at = Number(data?.at) || 0;
     const mode = ["google", "guest"].includes(data?.mode) ? data.mode : "";
     // 계정 선택이 생기기 전에 계정에 남긴 적이 있으면 구글 계정을 고른 것으로 본다(PlayGamesPlugin.chosen과 같게)
-    return { at, off: !!data?.off, mode: mode || (at > 0 ? "google" : "") };
+    return { at, off: !!data?.off, mode: mode || (at > 0 ? "google" : ""), who: typeof data?.who === "string" ? data.who : "" };
   } catch {
-    return { at: 0, off: false, mode: "" };
+    return { at: 0, off: false, mode: "", who: "" };
   }
 }
 function writeStamp(change) {
@@ -80,6 +81,20 @@ function apply(status) {
   cloud.signedIn = !!status.signedIn;
   cloud.name = status.name || "";
   cloud.error = status.error ?? null;
+  const id = cloud.signedIn ? String(status.id || "") : "";
+  if (!id || id === cloud.id) return;
+  cloud.id = id;
+  const { who } = readStamp();
+  if (who === id) return;
+  if (!who) {
+    writeStamp({ who: id });
+    return;
+  }
+  // 다른 계정이다. 그 계정과는 처음 맞추고, 지난 계정에서 멈춘 것도 풀린다
+  writeStamp({ who: id, at: 0, off: false });
+  cloud.synced = false;
+  cloud.offer = null;
+  lastText = null;
 }
 
 /**
@@ -87,7 +102,7 @@ function apply(status) {
  * options.bridge와 options.reopen은 시험에서 앱 다리와 다시 열기를 바꿔 끼울 때 쓴다.
  */
 export async function startCloud(onChange, options = {}) {
-  Object.assign(cloud, { ready: false, mode: "", signedIn: false, name: "", synced: false, busy: false, offer: null, note: "", error: null });
+  Object.assign(cloud, { ready: false, mode: "", signedIn: false, name: "", id: "", synced: false, busy: false, offer: null, note: "", error: null });
   redraw = onChange;
   bridge = options.bridge === undefined ? shell : options.bridge;
   if (options.reopen) reopen = options.reopen;
@@ -224,9 +239,11 @@ export async function removeCloud() {
   return true;
 }
 
-/** 지운 뒤 다시 남기기 */
+/** 지운 뒤 다시 남기기. 그사이 다른 기기가 남긴 기록이 있을 수 있어 계정과 다시 맞춘다 */
 export async function resumeCloud() {
   writeStamp({ off: false });
-  cloud.synced = true;
-  return saveToCloud(true);
+  cloud.synced = false;
+  lastText = null;
+  await sync();
+  return cloud.synced || !!cloud.offer;
 }

@@ -88,11 +88,14 @@ public class PlayGamesPlugin extends Plugin {
             notConfigured(call);
             return;
         }
-        start(getContext());
-        PlayGames.getGamesSignInClient(getActivity()).signIn().addOnCompleteListener(task -> settle(call, task));
+        // 플레이 게임즈를 켜고 로그인 창을 띄우는 일은 화면 스레드에서 한다
+        getActivity().runOnUiThread(() -> {
+            start(getContext());
+            PlayGames.getGamesSignInClient(getActivity()).signIn().addOnCompleteListener(task -> settle(call, task));
+        });
     }
 
-    /** 로그인 결과를 알린다. 실패하면 구글이 준 오류 번호(error)를 함께 준다 */
+    /** 로그인 결과를 알린다. 실패하면 구글이 준 오류 번호(error)를 함께 준다. 로그인되었으면 계정 이름(name)과 계정을 가리는 번호(id)를 준다 */
     private void settle(PluginCall call, Task<AuthenticationResult> task) {
         if (task.isSuccessful()) {
             answer(call, task.getResult().isAuthenticated());
@@ -102,7 +105,7 @@ public class PlayGamesPlugin extends Plugin {
         JSObject result = new JSObject();
         result.put("configured", true);
         result.put("signedIn", false);
-        result.put("error", error instanceof ApiException ? ((ApiException) error).getStatusCode() : -1);
+        if (error instanceof ApiException) result.put("error", ((ApiException) error).getStatusCode());
         call.resolve(result);
     }
 
@@ -132,7 +135,10 @@ public class PlayGamesPlugin extends Plugin {
             return;
         }
         PlayGames.getPlayersClient(getActivity()).getCurrentPlayer().addOnCompleteListener(task -> {
-            if (task.isSuccessful() && task.getResult() != null) result.put("name", task.getResult().getDisplayName());
+            if (task.isSuccessful() && task.getResult() != null) {
+                result.put("name", task.getResult().getDisplayName());
+                result.put("id", task.getResult().getPlayerId());
+            }
             call.resolve(result);
         });
     }

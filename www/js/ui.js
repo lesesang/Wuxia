@@ -1542,9 +1542,9 @@ export function render() {
     ui.accountAsked = true;
     openModal("account-modal");
   }
-  // 다른 기기에서 나중에 남긴 기록이 있으면 한 번 묻는다
-  if (cloud.offer && !ui.cloudAsked) {
-    ui.cloudAsked = true;
+  // 다른 기기에서 나중에 남긴 기록이 있으면 그 기록마다 한 번 묻는다
+  if (cloud.offer && ui.cloudAsked !== cloud.offer) {
+    ui.cloudAsked = cloud.offer;
     openModal("cloud-offer-modal");
   }
 }
