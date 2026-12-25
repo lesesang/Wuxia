@@ -16,7 +16,7 @@ import {
 import { MAX_TURN } from "./character.js";
 import { shell } from "./platform.js";
 import { storage } from "./storage.js";
-import { askMode, chooseGuest, cloud, codeOf, keepLocal, linked, removeCloud, restore, resumeCloud, signInCloud, signOutCloud } from "./cloud.js";
+import { askAccount, askMode, cancelAccount, chooseGuest, cloud, codeOf, confirmAccount, keepLocal, linked, removeCloud, restore, resumeCloud, signOutCloud } from "./cloud.js";
 import { halpun, josa } from "./josa.js";
 import { artOn, setArt, portraitOf, enemyArt, companionArt, castArt, sceneOf, backdrop, turnScene, npcOf, npcPortrait } from "./art.js";
 
@@ -350,7 +350,7 @@ ${section("한 달", [
     "<b>운기</b>: 내공과 심경, 심법이 자라고 내력을 되찾습니다.",
     "<b>요양</b>: 체력과 내력을 채우고 내상을 다스립니다.",
     "해마다 마지막 달에는 장터가 열립니다."])}
-${section("알아 두면 좋은 것", ["달이 시작할 때 저절로 저장됩니다.", "그림을 누르면 크게 봅니다. 만난 사람과 지나온 곳은 강호록의 화첩에 모입니다.", "1할은 열에 하나, 1푼은 백에 하나입니다."])}`,
+${section("알아 두면 좋은 것", ["달이 시작할 때 저절로 저장됩니다.", ...(cloud.ready ? ["구글 계정으로 로그인하면 기록이 계정에도 저장됩니다. 로그인은 휴대전화에 연결된 플레이 게임즈 계정으로 하고, 다른 계정을 쓰려면 휴대전화 설정의 플레이 게임에서 계정을 바꿉니다."] : []), "그림을 누르면 크게 봅니다. 만난 사람과 지나온 곳은 강호록의 화첩에 모입니다.", "1할은 열에 하나, 1푼은 백에 하나입니다."])}`,
     경지: `${section("경지", ["일류, 절정, 초절정, 화경, 현경 순으로 오릅니다. 기량과 <b>실전</b>이 모두 차야 돌파할 수 있고, 무엇이 모자란지는 화면 위 띠에 나옵니다.", "경지마다 기량이 오를 수 있는 끝이 있습니다. 끝에 막혀 오르지 못한 몫은 쌓여 있다가 경지가 오르면 한꺼번에 풀립니다.", "경지가 오르면 특전이 하나씩 붙고, 지난 특전도 깊어집니다."])}
 ${section("실전", ["싸울수록 쌓이고, 쌓일수록 싸움에 강해집니다. 여러 무공을 깊이 익혀 둘수록 돌파에 드는 실전이 줄어듭니다."])}
 ${section("생사경", ["현경 너머의 숨은 경지입니다. 돌파로는 오르지 못하고, 천마를 쓰러뜨린 그 순간에만 판가름 납니다.", "네 기량을 끝까지 닦고 숱한 싸움을 겪은 무인이 여력을 넉넉히 남긴 채 천마를 넘어서면 이릅니다."])}`,
@@ -424,6 +424,7 @@ const CLOUD_REASONS = {
   8: "구글 쪽에 잠시 문제가 생겼습니다. 조금 있다가 다시 해 주세요",
   10: "게임의 플레이 게임즈 설정이 맞지 않습니다",
   13: "구글 쪽에 잠시 문제가 생겼습니다. 조금 있다가 다시 해 주세요",
+  16: "로그인을 그만두었습니다",
   15: "응답이 너무 늦습니다. 조금 있다가 다시 해 주세요",
 };
 const withCode = (text, code) => {
@@ -457,14 +458,29 @@ function cloudRow() {
       ${cloud.off ? `<button class="mini-btn" data-act="cloud-resume"${off}>다시 켜기</button>` : `<button class="mini-btn danger-mini" data-act="open" data-modal="cloud-remove-modal"${off}>지우기</button>`}</span></div>${cloudNote()}`;
 }
 
+// 플레이 게임즈는 기기에 연결된 계정 하나로만 로그인한다. 다른 계정은 기기 설정에서 고른다
+const OTHER_ACCOUNT = "다른 계정을 쓰려면 휴대전화의 설정에서 구글 → 모든 서비스 → 플레이 게임으로 들어가 이 게임에 쓸 계정을 바꾼 뒤 다시 로그인해 주세요. 메뉴 이름은 기기마다 조금 다를 수 있습니다.";
+const pendingName = () => (cloud.pending?.name ? `<b>${esc(cloud.pending.name)}</b>` : "이 기기에 연결된 계정");
+const confirmText = () => `<p class="modal-text">플레이 게임즈에 연결된 계정은 ${pendingName()}입니다. 이 계정으로 로그인할까요?</p>
+    ${cloud.pending?.changed ? `<p class="modal-text">이 기기에서 쓰던 계정과 다릅니다. 이 계정으로 하면 이 계정에 저장된 기록과 새로 맞춥니다.${cloud.mode === "google" ? " 그만두면 로그아웃되어 기록은 이 기기에만 저장됩니다." : ""}</p>` : ""}
+    <p class="modal-text muted">${OTHER_ACCOUNT}</p>`;
+
 function cloudModals() {
   if (!cloud.ready) return "";
-  return `${askMode() ? modalShell("account-modal", "어떻게 시작할까요?", `
+  return `${askMode() ? modalShell("account-modal", cloud.pending ? "이 계정으로 시작할까요?" : "어떻게 시작할까요?", cloud.pending ? `
+    ${confirmText()}
+    <button class="next-btn" data-act="account-confirm"${cloud.busy ? " disabled" : ""}>이 계정으로 시작</button>
+    <button class="quiet-btn" data-act="account-guest"${cloud.busy ? " disabled" : ""}>로그인 없이 시작</button>
+    ${cloudNote()}` : `
     <p class="modal-text">구글 계정으로 로그인하면 기록이 계정에도 저장되어, 기기를 바꾸거나 앱을 다시 설치해도 이어서 할 수 있습니다. 한 번 로그인해 두면 로그아웃하기 전까지는 다시 로그인할 필요가 없습니다.</p>
     <p class="modal-text muted">로그인 없이 시작하면 기록은 이 기기에만 저장됩니다. 로그인과 로그아웃은 나중에 설정에서 언제든 할 수 있습니다.</p>
     <button class="next-btn" data-act="account-google"${cloud.busy ? " disabled" : ""}>구글 계정으로 시작</button>
     <button class="quiet-btn" data-act="account-guest"${cloud.busy ? " disabled" : ""}>로그인 없이 시작</button>
     ${cloudNote()}`) : ""}
+  ${cloud.pending ? modalShell("cloud-confirm-modal", "이 계정으로 로그인할까요?", `
+    ${confirmText()}
+    <button class="next-btn" data-act="cloud-confirm">이 계정으로 로그인</button>
+    <button class="quiet-btn" data-act="close-modal">그만두기</button>`) : ""}
   ${cloud.offer ? modalShell("cloud-offer-modal", "기록을 불러올까요?", `
     <p class="modal-text">${accountName()}에 저장된 기록이 있습니다. 내 계정이 맞다면 불러오세요.</p>
     <p class="modal-text muted">불러오지 않으면 이 기기의 기록이 계정의 기록 위에 저장됩니다. 정하기 전까지는 계정에 저장하지 않습니다.</p>
@@ -1557,6 +1573,11 @@ export function render() {
     ui.accountAsked = true;
     openModal("account-modal");
   }
+  // 앱을 열거나 돌아왔을 때 이 기기에서 쓰던 계정과 다른 계정이 왔으면 그 계정으로 할지 묻는다
+  if (cloud.pending && ui.pendingAsked !== cloud.pending && !askMode()) {
+    ui.pendingAsked = cloud.pending;
+    openModal("cloud-confirm-modal");
+  }
   // 다른 기기에서 나중에 남긴 기록이 있으면 그 기록마다 한 번 묻는다
   if (cloud.offer && ui.cloudAsked !== cloud.offer) {
     ui.cloudAsked = cloud.offer;
@@ -1586,6 +1607,8 @@ function openModal(id) {
 function dropTopModal() {
   const id = topModal();
   if (!id) return;
+  // 계정을 묻는 창을 닫으면 그 계정을 쓰지 않는다
+  if (id === "cloud-confirm-modal" && cloud.pending) cancelAccount();
   document.getElementById(id)?.classList.remove("open");
   ui.modals = ui.modals.slice(0, -1);
   ui.modal = topModal();
@@ -1695,15 +1718,32 @@ const actions = {
     game.restart();
     render();
   },
-  "cloud-sign-in": () => cloudTask(signInCloud, "", loginFailed),
-  "cloud-sign-out": () => cloudTask(signOutCloud, "로그아웃했습니다. 이제 기록은 이 기기에만 저장됩니다.", () => "로그아웃하지 못했습니다."),
-  // 처음 묻는 창. 로그인하지 못하면 창을 다시 열어 까닭을 보인다
+  // 로그인 단추는 연결된 계정을 보여 주고 그 계정으로 할지 묻는다(같은 계정으로 다시 로그인할 때만 묻지 않는다)
+  "cloud-sign-in": () => cloudTask(async () => {
+    const ok = await askAccount();
+    if (ok && cloud.pending) openModal("cloud-confirm-modal");
+    return ok;
+  }, "", loginFailed),
+  // 창을 닫으면 묻던 계정을 버리므로(dropTopModal) 닫기 전에 받아 둔다
+  "cloud-confirm": () => {
+    const status = cloud.pending;
+    cloud.pending = null;
+    closeModal();
+    cloudTask(() => confirmAccount(status), "", loginFailed);
+  },
+  "cloud-sign-out": () => cloudTask(signOutCloud, "로그아웃했습니다. 이제 기록은 이 기기에만 저장됩니다. 다시 로그인할 때는 연결된 계정을 먼저 보여 드립니다.", () => "로그아웃하지 못했습니다."),
+  // 처음 묻는 창. 로그인하지 못하면 창을 다시 열어 까닭을 보이고, 로그인했으면 그 계정으로 할지 같은 창에서 묻는다
   "account-google": async () => {
     closeModal();
-    await cloudTask(signInCloud, "", loginFailed);
+    await cloudTask(askAccount, "", loginFailed);
     if (cloud.mode !== "google") openModal("account-modal");
   },
-  "account-guest": () => { closeModal(); chooseGuest(); },
+  "account-confirm": async () => {
+    closeModal();
+    await cloudTask(confirmAccount, "", loginFailed);
+    if (cloud.mode !== "google") openModal("account-modal");
+  },
+  "account-guest": () => { closeModal(); cancelAccount(); chooseGuest(); },
   "cloud-load": () => { closeModal(); cloudTask(restore, "", (error) => (error ? withCode("계정의 기록을 불러오지 못했습니다", codeOf(error)) : "계정에 저장된 기록이 없습니다.")); },
   "cloud-remove": () => { closeModal(); cloudTask(removeCloud, "계정에 저장된 기록을 지웠습니다.", (error) => withCode("기록을 지우지 못했습니다", codeOf(error))); },
   "cloud-resume": () => cloudTask(resumeCloud, "계정 저장을 다시 켰습니다.", (error) => withCode("계정에 저장하지 못했습니다", codeOf(error))),

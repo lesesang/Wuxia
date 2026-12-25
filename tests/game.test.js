@@ -1017,7 +1017,7 @@ test("지운 뒤 다시 남길 때 그사이 다른 기기가 남긴 기록이 �
   assert.equal(recordSummary(bridge.remote).karma, 900);
 });
 
-test("다른 구글 계정으로 로그인하면 그 계정의 기록을 덮어쓰지 않고 묻는다", async () => {
+test("다른 구글 계정으로 로그인되어 있으면 쓰기 전에 묻고, 그 계정으로 하면 그 계정의 기록을 덮어쓰지 않고 묻는다", async () => {
   storage.clearMemory();
   const bridge = fakeBridge({ id: "계정갑" });
   const first = await openCloud(bridge);
@@ -1029,6 +1029,10 @@ test("다른 구글 계정으로 로그인하면 그 계정의 기록을 덮어�
   bridge.remote = remoteRecords(321, 5);
   const saves = bridge.saves;
   const again = await openCloud(bridge);
+  assert.equal(again.cloud.pending?.changed, true);
+  assert.ok(!again.linked());
+  assert.equal(JSON.parse(storage.get("wuxia-cloud")).who, "계정갑");
+  assert.ok(await again.confirmAccount());
   assert.equal(JSON.parse(storage.get("wuxia-cloud")).who, "계정을");
   assert.ok(again.cloud.offer);
   assert.ok(!again.cloud.off);
@@ -1144,6 +1148,81 @@ test("로그아웃하면 마지막으로 남기고, 그 뒤로는 계정을 쓰�
   const again = await openCloud(bridge, [], null);
   assert.equal(again.cloud.mode, "guest");
   assert.equal(bridge.signIns, 0);
+});
+
+test("로그아웃한 뒤 다시 로그인하면 연결된 계정을 보여 주고 고를 때까지 계정을 쓰지 않는다", async () => {
+  storage.clearMemory();
+  const bridge = fakeBridge({ id: "계정갑" });
+  const { cloud, signOutCloud, askAccount, confirmAccount, cancelAccount, linked } = await openCloud(bridge);
+  assert.ok(await signOutCloud());
+  const saves = bridge.saves;
+  // 그만두면 로그인하지 않은 채로 남는다
+  assert.ok(await askAccount());
+  assert.equal(cloud.pending?.name, "무명객");
+  assert.ok(!linked());
+  cancelAccount();
+  assert.equal(cloud.pending, null);
+  assert.equal(cloud.mode, "guest");
+  // 그 계정으로 하기로 하면 이어서 저장한다
+  assert.ok(await askAccount());
+  assert.ok(await confirmAccount());
+  assert.ok(linked() && cloud.synced);
+  assert.equal(cloud.pending, null);
+  assert.ok(bridge.saves >= saves);
+});
+
+test("처음 로그인할 때도 연결된 계정으로 할지 묻고, 로그인이 풀려 같은 계정으로 돌아올 때만 묻지 않는다", async () => {
+  storage.clearMemory();
+  const bridge = fakeBridge({ signedIn: false, id: "계정갑" });
+  const first = await openCloud(bridge, [], null);
+  assert.ok(await first.askAccount());
+  assert.ok(first.cloud.pending);
+  assert.equal(first.cloud.mode, "");
+  assert.ok(await first.confirmAccount());
+  assert.equal(first.cloud.mode, "google");
+  bridge.signedIn = false;
+  bridge.fail = 4;
+  await bridge.active(true).catch(() => {});
+  bridge.fail = null;
+  assert.ok(await first.askAccount());
+  assert.equal(first.cloud.pending, null);
+  assert.ok(first.linked());
+});
+
+test("앱으로 돌아왔을 때 기기 설정에서 계정을 바꿨으면 묻고, 그 계정으로 하면 새 계정과 처음부터 맞춘다", async () => {
+  storage.clearMemory();
+  const bridge = fakeBridge({ id: "계정갑" });
+  const { cloud, confirmAccount, linked } = await openCloud(bridge);
+  assert.ok(cloud.synced);
+  // 다른 계정에는 다른 기기가 남긴 기록이 있다
+  bridge.id = "계정을";
+  bridge.remote = remoteRecords(555, Date.now(), "다른기기");
+  const saves = bridge.saves;
+  await bridge.active(true);
+  assert.ok(cloud.pending?.changed);
+  assert.ok(!linked());
+  assert.equal(bridge.saves, saves);
+  assert.ok(await confirmAccount());
+  assert.equal(cloud.id, "계정을");
+  assert.equal(JSON.parse(storage.get("wuxia-cloud")).who, "계정을");
+  assert.equal(cloud.offer?.karma, 555);
+  assert.ok(!cloud.synced);
+});
+
+test("다른 계정이 와서 그만두면 로그아웃하고, 다시 열어도 그 계정으로 저절로 로그인하지 않는다", async () => {
+  storage.clearMemory();
+  const bridge = fakeBridge({ id: "계정갑" });
+  await openCloud(bridge);
+  bridge.id = "계정을";
+  const again = await openCloud(bridge);
+  assert.ok(again.cloud.pending);
+  again.cancelAccount();
+  assert.equal(again.cloud.mode, "guest");
+  assert.ok(!again.linked());
+  const signIns = bridge.signIns;
+  const third = await openCloud(bridge, [], null);
+  assert.equal(third.cloud.mode, "guest");
+  assert.equal(bridge.signIns, signIns);
 });
 
 test("계정 선택이 생기기 전에 계정에 남긴 기기는 구글 계정으로 본다", async () => {
