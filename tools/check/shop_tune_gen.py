@@ -8,7 +8,7 @@ D = os.path.join(HERE, "..", "..", "www", "data", "")
 T = json.load(open(D + "traits.json")); K = json.load(open(D + "karma.json"))
 
 def hp(n):
-    # 열 할이 넘는 것은 배로 적는다(100은 배, 120은 1배 2할)
+    # 열 할이 넘는 것은 배로 적는다(100은 배, 120은 1배 2할). 느는 양은 phrase가 몇 배로 적는다
     if int(n) >= 100:
         x, r = divmod(int(n), 100)
         return ("배" if x == 1 and not r else f"{x}배") + (" " + hp(r) if r else "")
@@ -29,7 +29,7 @@ PH = {
  "start_style_tool": "주무공 계열 수련 도구를 {n}개 들고 시작한다", "battle_exp": "실전 경험을 싸움마다 {k} 더 얻는다",
  "poison_immune": "독에 당하지 않는다", "inflict_poison": "공격이 적을 중독시킨다",
  "start_mastery": "주무공 성취 {n}을 쌓은 채로 시작한다", "extra_stock": "장터에 물건이 {n}개 더 진열된다",
- "start_style_skill": "주무공 계열 명품 공격무공 하나를 더 익히고 시작한다",
+ "start_style_skill": "주무공 계열 명품 공격 무공 하나를 더 익히고 시작한다",
 }
 JOIN = [("줄어든다", "줄어들고"), ("늘어난다", "늘어나고"), ("오른다", "오르고"), ("싸진다", "싸지고"), ("시작한다", "시작하고"),
         ("얻는다", "얻고"), ("진열된다", "진열되고"), ("회복한다", "회복하고"), ("않는다", "않고"), ("중독시킨다", "중독시키고")]
@@ -42,6 +42,10 @@ def phrase(e):
         return f"매달 {'체력' if h else '내력'}을 {hp(h or q)} 더 회복한다"
     if t == "low_hp_power": return f"체력이 {hp(e['below'])} 이하일 때 주는 피해가 {hp(e['percent'])} 늘어난다"
     p = e.get("percent"); n = e.get("amount")
+    if p is not None and int(p) >= 100 and "{p} 늘어난다" in PH[t]:
+        # 열 할이 넘게 느는 것은 몇 배가 되는지로 적는다(105는 2.05배로)
+        times = "" if int(p) == 100 else ("%.2f" % (1 + int(p) / 100)).rstrip("0").rstrip(".")
+        return PH[t].replace("{p} 늘어난다", f"{times}배로 늘어난다").format(n=n, k=KOR.get(n, n))
     return PH[t].format(p=hp(p) if p is not None else "", n=n, k=KOR.get(n, n))
 def sentence(effects):
     ps = [phrase(e) for e in effects]

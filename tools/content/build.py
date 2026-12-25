@@ -64,15 +64,19 @@ for _k,_a in [('외전빙궁','문파대사_빙궁'),('외전빙궁','문파대�
     if _a not in O['origins'][_k].setdefault('skip',[]): O['origins'][_k]['skip'].append(_a)
 for k,v in {"외전빙궁":["북해고수"],"외전매화":["십대고수"],"외전수로":["수적두목"],"외전야수":["천마사냥개","남만술사","백액호","금안조","철갑현귀","불가사리","천년백사"],"외전혈승":["마교심판자","혈교우호법"]}.items(): O['origins'][k]['shun']=v
 # 출신마다 시작 성향과 출신의 보정. 소속의 보정은 두지 않는다
-_LBL={"damage":"주는 피해","damage_reduce":"받는 피해","crit":"회심의 일격 확률","evade":"경공 회피","heal_bonus":"심법 회복량","silver":"얻는 은자","poison":"공격이 적을 중독시킨다"}
+# 출신의 힘을 한 문장으로 적는다: (앞말, 끝맺는 말, 이어 갈 때의 말)
+_LBL={"damage":("주는 피해가 {} ","늘어난다","늘고"),"damage_reduce":("받는 피해가 {} ","줄어든다","줄고"),
+      "crit":("회심의 일격 확률이 {} ","오른다","오르고"),"evade":("경공 회피가 {} ","오른다","오르고"),
+      "heal_bonus":("심법 회복이 {} ","늘어난다","늘고"),"silver":("얻는 은자가 {} ","늘어난다","늘고"),
+      "poison":("공격이 적을 ","중독시킨다","중독시키고")}
 def _hp(n):
     a,b=divmod(n,10); return (f"{a}할" if a else "")+(" " if a and b else "")+(f"{b}푼" if b else "")
 def _btext(b):
-    out=[]
-    for k,v in b.items():
-        if k=="poison": out.append(_LBL[k])
-        else: out.append(f"{_LBL[k]} {_hp(v)} {'감소' if k=='damage_reduce' else '증가'}")
-    return ", ".join(out)
+    items=list(b.items()); out=[]
+    for i,(k,v) in enumerate(items):
+        head,end,mid=_LBL[k]
+        out.append(head.format(_hp(v))+(end if i==len(items)-1 else mid))
+    return " ".join(out)+"."
 ORIGIN_TRAITS={
  "무림초출":({"정도":30},{"damage":4,"damage_reduce":3}),
  "남궁세가":({"정도":60},{"crit":8}),

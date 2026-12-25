@@ -341,7 +341,7 @@ export class Battle {
       raised.set(buff.amount, [...(raised.get(buff.amount) ?? []), STAT_NAMES[buff.stat]]);
     }
     for (const [amount, names] of raised) {
-      this.log.push(`(자질 효과: ${names.length === 4 ? "네 기량" : names.join(", ")} 전투 중 +${amount})`);
+      this.log.push(`(싸움이 시작되자 타고난 바탕이 깨어난다. 이 싸움 동안 ${names.length === 4 ? "네 기량" : names.join(", ")} +${amount})`);
     }
   }
 
@@ -355,10 +355,10 @@ export class Battle {
     for (const buff of battleBuffs(this.player.traits, "on_battle_end")) {
       if (buff.stat === "hp") {
         const [healed] = this.player.healPercent(buff.percent, 0);
-        this.log.push(`(자질 효과: 체력 +${healed})`);
+        this.log.push(`(싸움이 끝나자 타고난 몸이 먼저 추스른다. 체력 +${healed})`);
       } else if (buff.stat === "qi") {
         const [, healed] = this.player.healPercent(0, buff.percent);
-        this.log.push(`(자질 효과: 내력 +${healed})`);
+        this.log.push(`(싸움이 끝나자 흐트러진 숨이 먼저 돌아온다. 내력 +${healed})`);
       }
     }
   }
@@ -1401,7 +1401,7 @@ export class Battle {
       this.player.hp = Math.max(1, Math.trunc(this.player.maxHp() * SPAR_LOSS_HP));
       this.log.push(`${this.enemy.name}${josa(this.enemy.name, "이/가")} 칼끝을 멈췄다. 비무에 졌다. 얻은 것은 없고 몸만 상했다. (체력 ${this.player.hp})`);
     } else {
-      this.log.push(`${this.enemy.name}에게 패배했다.`);
+      this.log.push(`${this.enemy.name}에게 졌다.`);
     }
     return { victory, fled: false, exp };
   }

@@ -508,7 +508,10 @@ export class Game {
     if (rng.random() >= (data.chance ?? affix.chance)) return [];
     enemy.quirks = data.quirks.map((q) => ({ ...q }));
     enemy.expReward += data.exp ?? 1;
-    return [data.text];
+    // 같은 문장이 싸움마다 되풀이되지 않게 적의 이름과 달로 고른다(난수는 쓰지 않는다)
+    const texts = [data.text].flat();
+    const pick = [...enemy.name].reduce((n, ch) => n + ch.charCodeAt(0), this.player.turn) % texts.length;
+    return [texts[pick]];
   }
 
   startFinalBattle() {
