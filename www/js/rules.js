@@ -107,10 +107,10 @@ export function benefitText(alignment) {
   const tier = alignTier(alignment);
   if (!tier) return "아직 어느 길에도 서지 않았다";
   const at = ALIGN_STEPS[tier.step + 1];
-  const next = at ? ` 다음 단계는 ${at}.` : "";
-  if (tier.side === "정도") return `${tier.name}: 장터 가격 ${halpun(tier.discount)} 할인, 받는 피해 ${halpun(tier.guard)} 감소${tier.heal ? `, 회복 효율 ${halpun(tier.heal)} 증가` : ""}.${next}`;
-  if (tier.side === "사도") return `${tier.name}: 얻는 은자 ${halpun(tier.silver)} 증가, 회심의 일격 확률 ${halpun(tier.crit)} 증가${tier.evade ? `, 경공의 회피 ${halpun(tier.evade)} 증가` : ""}.${next}`;
-  return `${tier.name}: 주는 피해 ${halpun(tier.damage)} 증가${tier.kill_heal ? `, 적을 쓰러뜨리면 체력 ${halpun(tier.kill_heal)} 회복` : ""}, 회복 효율 ${halpun(tier.healCut)} 감소.${next}`;
+  const next = at ? ` ${at}에 이르면 한 단계 깊어진다.` : "";
+  if (tier.side === "정도") return `${tier.name}: 장터 값이 ${halpun(tier.discount)} 싸지고 받는 피해가 ${halpun(tier.guard)} ${tier.heal ? `줄며, 회복이 ${halpun(tier.heal)} 더 잘 든다` : "줄어든다"}.${next}`;
+  if (tier.side === "사도") return `${tier.name}: 얻는 은자가 ${halpun(tier.silver)} 늘고 회심 확률이 ${halpun(tier.crit)} ${tier.evade ? `오르며, 경공의 회피가 ${halpun(tier.evade)} 오른다` : "오른다"}.${next}`;
+  return `${tier.name}: 주는 피해가 ${halpun(tier.damage)} 늘고${tier.kill_heal ? ` 적을 쓰러뜨리면 체력이 ${halpun(tier.kill_heal)} 차지만,` : ""} 회복은 ${halpun(tier.healCut)} 덜 든다.${next}`;
 }
 
 // ---------- 챕터와 시장 ----------

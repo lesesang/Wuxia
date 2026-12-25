@@ -139,9 +139,9 @@ test("무공 승급과 비기 터득", () => {
   const messages = skill.gainMastery(101);
   assert.equal(skill.grade, "명품");
   assert.equal(skill.mastery, 30);
-  assert.ok(messages.some((m) => m.includes("승급")));
+  assert.ok(messages.some((m) => m.includes("품계에 올랐다")));
   assert.ok(skill.effectiveMultiplier() > multiplier);
-  assert.ok(skill.gainMastery(20).some((m) => m.includes("터득")));
+  assert.ok(skill.gainMastery(20).some((m) => m.startsWith("비기 ")));
 });
 
 test("장원에서 얻는 것은 장원이 클수록 크고, 무공을 깊게 하는 결과는 갈래를 적는다", () => {
@@ -3591,7 +3591,7 @@ test("성취 100을 넘겨 더 쌓아야 승급하고, 승급은 일절까지다
   assert.deepEqual(s.gainMastery(5), []);
   assert.equal(s.mastery, 100);
   assert.equal(s.grade, "기본", "정확히 100이면 아직 승급하지 않는다");
-  assert.ok(s.gainMastery(1).some((m) => m.includes("승급")));
+  assert.ok(s.gainMastery(1).some((m) => m.includes("품계에 올랐다")));
   assert.equal(s.grade, "명품");
   assert.equal(s.mastery, 30);
   const top = new Skill("기초검법");
@@ -3600,7 +3600,7 @@ test("성취 100을 넘겨 더 쌓아야 승급하고, 승급은 일절까지다
   top.gainMastery(1);
   assert.equal(top.grade, "일절", "상승에서 일절로는 오른다");
   top.mastery = 100;
-  assert.deepEqual(top.gainMastery(50).filter((m) => m.includes("승급")), []);
+  assert.deepEqual(top.gainMastery(50).filter((m) => m.includes("품계에 올랐다")), []);
   assert.equal(top.grade, "일절", "일절에서 신공으로는 오르지 않는다");
   assert.equal(top.mastery, 100);
 });

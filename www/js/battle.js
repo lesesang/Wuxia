@@ -688,7 +688,7 @@ export class Battle {
 
   useSecret(skill) {
     if (!skill.secretUnlocked) {
-      this.log.push(`${skill.name}의 비기는 아직 터득되지 않았다.`);
+      this.log.push(`${skill.name}의 비기는 아직 깨치지 못했다.`);
       return 0;
     }
     if (this.player.qi < skill.secretQiCost) {
@@ -827,10 +827,10 @@ export class Battle {
     if (skill) chance += skill.effectValue("flee_bonus") / 100;
     chance += sumEffect(this.player.traits, "flee_rate", "percent") / 100;
     if (rng.random() < Math.min(MAX_FLEE, chance)) {
-      this.log.push("도주에 성공했다.");
+      this.log.push("틈을 비집고 몸을 빼 달아났다.");
       return true;
     }
-    this.log.push("도주에 실패했다.");
+    this.log.push("달아나려 했지만 길이 막혔다.");
     return false;
   }
 
@@ -961,7 +961,7 @@ export class Battle {
     if (thorns && damage > 0) {
       const back = Math.max(1, Math.trunc(damage * thorns / 100));
       this.enemy.takeDamage(back);
-      this.log.push(`받은 힘이 되돌아갔다. ${this.enemy.name}에게 ${back}의 피해.`);
+      this.log.push(`받은 힘을 그대로 되돌려 ${this.enemy.name}에게 ${back}의 피해를 입혔다.`);
     }
     const wind = this.mindG?.second_wind;
     if (wind && !this.secondWind && this.player.hp > 0 && this.player.hp <= this.player.maxHp() * wind.below / 100) {
@@ -1018,7 +1018,7 @@ export class Battle {
       this.log.push(`(${this.mindG.name}: 맑은 숨이 혈도를 지켰다.)`);
     } else if (special.seal) {
       this.sealed = special.seal + 1;
-      this.log.push(`혈도를 짚였다. (${special.seal}합 동안 무공 봉쇄, 심법으로 풀 수 있다)`);
+      this.log.push(`혈도를 짚였다. (${special.seal}합 동안 무공을 펼칠 수 없다. 운기하면 풀린다)`);
     }
     if (special.injury && this.mindG?.injury && rng.random() * 100 < this.mindG.injury) {
       this.log.push(`(${this.mindG.name}: 흔들린 기혈을 숨이 다잡았다.)`);
@@ -1032,7 +1032,7 @@ export class Battle {
       this.poison = { ...special.poison };
       // 독을 밀어내는 심법이면 독이 한 합을 넘기지 못한다
       if (this.mindG?.cleanse) this.poison.rounds = 1;
-      this.log.push(`독이 퍼진다. (${this.poison.rounds}합 동안 매 합 ${this.poison.damage} 피해)`);
+      this.log.push(`독이 퍼진다. (${this.poison.rounds}합 동안 합마다 ${this.poison.damage}의 피해)`);
     }
     if (special.qi_drain) {
       const drained = Math.trunc(p.maxQi() * special.qi_drain / 100);
@@ -1109,26 +1109,26 @@ export class Battle {
     if (this.dazzle && --this.dazzle.rounds <= 0) this.dazzle = null;
     if (this.poison) {
       this.player.hp = Math.max(0, this.player.hp - this.poison.damage);
-      this.log.push(`독이 살을 태운다. (${this.poison.damage} 피해)`);
+      this.log.push(`독이 살을 태운다. (${this.poison.damage}의 피해)`);
       this.checkRevive();
       this.poison.rounds -= 1;
       if (this.poison.rounds <= 0) this.poison = null;
     }
     if (this.enemyPoison) {
       this.enemy.takeDamage(this.enemyPoison.damage);
-      this.log.push(`독이 ${this.enemy.name}의 혈맥을 태운다. (${this.enemyPoison.damage} 피해)`);
+      this.log.push(`독이 ${this.enemy.name}의 혈맥을 태운다. (${this.enemyPoison.damage}의 피해)`);
       this.enemyPoison.rounds -= 1;
       if (this.enemyPoison.rounds <= 0) this.enemyPoison = null;
     }
     if (this.bleed) {
       this.enemy.takeDamage(this.bleed.damage);
-      this.log.push(`${this.enemy.name}의 칼자국에서 피가 흐른다. (${this.bleed.damage} 피해)`);
+      this.log.push(`${this.enemy.name}의 칼자국에서 피가 흐른다. (${this.bleed.damage}의 피해)`);
       this.bleed.rounds -= 1;
       if (this.bleed.rounds <= 0) this.bleed = null;
     }
     if (this.burn) {
       this.enemy.takeDamage(this.burn.damage);
-      this.log.push(`${this.enemy.name}의 상처에서 기운이 번진다. (${this.burn.damage} 피해)`);
+      this.log.push(`${this.enemy.name}의 상처에서 기운이 번진다. (${this.burn.damage}의 피해)`);
       this.burn.rounds -= 1;
       if (this.burn.rounds <= 0) this.burn = null;
     }

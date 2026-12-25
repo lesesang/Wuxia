@@ -144,6 +144,7 @@ for key,(base,kw) in dsl.ENEMIES.items():
     e={k:b[k] for k in ['tier','realm','hp','attack','exp_reward','silver','armor','level','hp_style','attack_style'] if k in b}
     e.update(chapters=[],weight=0,named=True); e.update(kw)
     E[key]={ "name":e.pop('name'), **e}
+import boss_deep; boss_deep.apply(s7.BOSS)
 for k,v in s7.BOSS.items(): E[k]['deep_quirks']=v
 # 새 외전의 고비 상대는 97달 기준의 수치로 적었다. 마지막 고비의 상대는 기존 외전의 마지막 상대와 같은 곡선을 따른다
 _finals={m for e in dsl.STORY.values() if e.get('turn')==120 for m in __import__('re').findall(r'"battle": "(외전_[^"]+)"', json.dumps(e,ensure_ascii=False))}
