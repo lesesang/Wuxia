@@ -197,8 +197,8 @@ function codexRows(tab, meta) {
   }
   return {
     total: meta.total_runs, filterLabel: "", filters: [], empty: "강호행을 끝내면 이곳에 기록됩니다.",
-    note: `끝낸 강호행 ${meta.total_runs}회, 천마 격파 ${meta.total_wins || 0}회, 가장 길었던 강호행 ${meta.best_turn || 0}달`,
-    rows: meta.runs.map((r, i) => ({ key: i, name: DB.endings.titles[r.ending] || r.ending, meta: `${r.difficulty && r.difficulty !== DEFAULT_DIFFICULTY ? `${DB.difficulty.levels[r.difficulty]?.name ?? ""}, ` : ""}${r.origin}, ${r.realm}, ${r.title}`, desc: `${r.turn}달까지 진행, ${r.kills}명 처치`, cats: [] })),
+    note: `끝낸 강호행 ${meta.total_runs}번, 천마를 꺾은 일 ${meta.total_wins || 0}번, 가장 오래 걸은 강호행 ${meta.best_turn || 0}달`,
+    rows: meta.runs.map((r, i) => ({ key: i, name: DB.endings.titles[r.ending] || r.ending, meta: `${r.difficulty && r.difficulty !== DEFAULT_DIFFICULTY ? `${DB.difficulty.levels[r.difficulty]?.name ?? ""}, ` : ""}${r.origin}, ${r.realm}, ${r.title}`, desc: `${r.turn}달을 걸었고 ${r.kills}명을 쓰러뜨렸다`, cats: [] })),
   };
 }
 
@@ -1027,9 +1027,9 @@ function statusModal() {
       <div class="modal-section">
         ${row("출신", `${p.origin}${DB.origins.origins[p.originKey]?.bonus_text ? ` (${DB.origins.origins[p.originKey].bonus_text.replace(/\.$/, "")})` : ""}`)}${row(sect ? sectWord(p.sect) : "소속", sect ? sect.name : "없음")}
         ${row("명성", `${p.fame} (${fameRank(p)})`)}
-        ${p.injury ? row("내상", `${p.injury}단계, 주는 피해 -${halpun(p.injury * INJURY_PENALTY)}, 요양으로 치료`) : ""}
-        ${row("실전 경험", `${p.battles} (${p.kills}명 처치)`)}
-        ${vet.step ? row(vet.name, `주는 피해 +${halpun(vet.damage)}, 받는 피해 -${halpun(vet.reduce)}${vet.next ? `, 실전 ${vet.next}에 더 깊어짐` : ""}`) : row("실전의 손", `실전 ${vet.next}부터 노련해짐`)}
+        ${p.injury ? row("내상", `${p.injury}단계, 주는 피해가 ${halpun(p.injury * INJURY_PENALTY)} 줄었다. 요양하면 낫는다`) : ""}
+        ${row("실전 경험", `${p.battles} (쓰러뜨린 적 ${p.kills})`)}
+        ${vet.step ? row(vet.name, `주는 피해가 ${halpun(vet.damage)} 늘고 받는 피해가 ${halpun(vet.reduce)} 준다${vet.next ? `. 실전 ${vet.next}에 더 깊어진다` : ""}`) : row("실전의 손", `실전 ${vet.next}부터 노련해진다`)}
         ${row("선천진기", `${p.revives}번`)}
       </div>
       ${progress ? `<div class="modal-section"><h3>다음 경지: ${esc(progress.next)}</h3>
@@ -1279,10 +1279,10 @@ function renderEnding() {
       ${ending.key === "생사경" ? `<div class="run-facts saengsa-stats"><div><b>${p.external}</b>외공</div><div><b>${p.internal}</b>내공</div><div><b>${p.martial}</b>무리</div><div><b>${p.mind}</b>심경</div></div>` : ""}
       <p class="karma-gain">카르마 +${ending.karma} (보유 ${meta.current_karma}, 누적 ${meta.total_karma})</p>
       <p class="karma-lines">${(ending.karmaLines || []).map(esc).join(", ")}</p>
-      <p class="ending-hint">첫 화면의 카르마 상점에서 출신과 자질, 기틀, 인연, 유산을 사서 다시 도전할 수 있습니다.</p>
+      <p class="ending-hint">첫 화면의 카르마 상점에서 출신과 자질, 기틀, 인연, 유산을 갖추어 다시 길을 나설 수 있습니다.</p>
       <div class="run-facts">
         <div><b>${esc(p.realm)}</b>경지</div><div><b>${esc(byname(p))}</b>별호</div>
-        <div><b>${Math.min(p.turn, p.maxTurn)}달</b>진행</div><div><b>${p.kills}명</b>처치</div>
+        <div><b>${Math.min(p.turn, p.maxTurn)}달</b>걸어온 날</div><div><b>${p.kills}명</b>쓰러뜨린 적</div>
         <div><b>${esc(fameRank(p))}</b>명성</div>
       </div></div></div>
     <div class="action-area"><div class="action-inner"><button class="next-btn" data-act="restart">다시 강호로</button></div></div>`;
@@ -1299,7 +1299,7 @@ function compareNote(player, key) {
   const label = effect.slot === "weapon" ? "위력" : "호신력";
   const note = `지금 ${label} +${equipmentBonus(player, effect.slot)} → +${bonusFor(player, key)}`;
   if (effect.slot !== "weapon" || !effect.style) return note;
-  return player.bestSkill()?.category === effect.style ? `${note}, 주무공과 맞음` : `${note}, 주무공과 달라 7할 5푼만 적용`;
+  return player.bestSkill()?.category === effect.style ? `${note}, 주무공과 맞음` : `${note}, 주무공과 계열이 달라 7할 5푼만 듣는다`;
 }
 
 const CATEGORY_NAMES = { 무기: "병기", 방어구: "호신구", 소비품: "상비약" };
@@ -1386,7 +1386,7 @@ function renderEvent() {
     <div class="action-area"><div class="action-inner"><p class="hint flush">${DB.events[game.event.key].chain ? `이어지는 인연 ${esc(view.chain)}입니다. 한 편마다 그달을 씁니다. 시작하면 손을 떼거나 죽지 않는 한 천마봉 전에 끝납니다.` : DB.events[game.event.key].prelude ? "십 년 전, 사부의 문하에 든 날의 일입니다. 달이 지나지 않습니다. 고른 병기와 심법을 십 년 갈고닦은 채로 산을 내려갑니다." : p.turn >= p.maxTurn ? "이 선택 뒤에는 돌아갈 수 없다." : "선택지의 결과는 고르기 전까지 알 수 없다."}</p></div></div>`;
 }
 
-const MAJOR_LINE = /(경지 돌파|승급했다|터득되었다|묘리를 깨쳤다|제패했다|새 무공|마주쳤다|비무를 겨룬다|마지막 결전|기세를 끌어올린다|경지의 특전|불리기 시작했다|기가 역류한다)/;
+const MAJOR_LINE = /(경지 돌파|품계에 올랐다|비기 .+ 깨쳤다|묘리를 깨쳤다|제패했다|새 무공|마주쳤다|비무를 겨룬다|마지막 결전|기세를 끌어올린다|경지의 특전|불리기 시작했다|기가 역류한다)/;
 const RESULT_PART = /[+-]\d|단계|완치|입문|획득|장착|새 무공|받았지만|불리기/;
 
 /** "외공+2, 은자+10" 같은 결과 줄은 표로, 나머지는 문장으로 보여 준다. */
