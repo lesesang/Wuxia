@@ -5,8 +5,11 @@
 // 남길 때도 계정의 기록이 그 기록일 때만 덮어쓰고(PlayGamesPlugin.save의 expect), 앱으로 돌아올 때마다 계정의 기록을 다시 살핀다.
 // 계정의 기록을 지우면 이 기기에서는 다시 남기기를 고를 때까지 남기지 않는다(wuxia-cloud의 off).
 // 처음 연 사람에게는 구글 계정으로 할지 로그인 없이 할지 묻고(wuxia-cloud의 mode), 구글 계정으로 했으면 로그아웃할 때까지
-// 앱을 열 때마다 로그인한다. 플레이 게임즈에는 로그아웃이 없어서 로그아웃은 이 게임이 계정을 쓰지 않게 하는 것이다.
+// 앱을 열 때마다 로그인한다. 플레이 게임즈에는 로그아웃도 계정 고르기도 없어서(계정은 기기 설정에서 바꾼다),
+// 로그아웃은 이 게임이 계정을 쓰지 않게 하는 것이고, 로그인 단추를 누르면 연결된 계정을 보여 주고 그 계정으로 할지 묻는다(pending).
 // 이 기기가 맞춘 계정(wuxia-cloud의 who)과 다른 계정으로 로그인하면, 그 계정과는 처음 맞추는 것으로 본다.
+// 앱을 열 때와 앱으로 돌아올 때마다 로그인한 계정을 다시 살펴, 그사이 기기 설정에서 계정을 바꿨으면 쓰기 전에 그 계정으로 할지 묻는다.
+// 그 계정으로 하면 새 계정과 처음부터 맞추고, 그만두면 로그아웃한다.
 import { exportRecords, flushEventLog, importRecords, loadMeta } from "./meta.js";
 import { shell } from "./platform.js";
 import { storage } from "./storage.js";
@@ -19,7 +22,7 @@ const AUTO_SAVE_MS = 5 * 60 * 1000;
  * synced는 이번에 연 뒤 계정과 맞췄는지, offer는 불러올지 물을 계정의 기록, off는 이 기기에서 남기기를 멈췄는지,
  * note는 마지막 일의 결과, error는 구글이 준 오류 번호
  */
-export const cloud = { ready: false, mode: "", signedIn: false, name: "", id: "", lastAt: 0, off: false, synced: false, busy: false, offer: null, note: "", error: null };
+export const cloud = { ready: false, mode: "", signedIn: false, name: "", id: "", lastAt: 0, off: false, synced: false, busy: false, offer: null, pending: null, note: "", error: null };
 /** 구글 계정으로 하기로 했고 로그인되어 있다 */
 export const linked = () => cloud.mode === "google" && cloud.signedIn;
 /** 처음 열어서 어떻게 할지 물어야 한다 */
@@ -160,12 +163,26 @@ function apply(status) {
   lastText = null;
 }
 
+/** 플레이 게임즈가 알려 온 계정을 받는다. 구글 계정으로 하던 기기에 이 기기가 맞춰 온 계정이 아닌 계정이 왔으면 쓰지 않고 묻는다 */
+function arrive(status) {
+  const { who } = readStamp();
+  const id = String(status?.id || "");
+  if (cloud.mode === "google" && status?.signedIn && id && who && id !== who) {
+    cloud.pending = { ...status, changed: true };
+    cloud.signedIn = false;
+    cloud.synced = false;
+    cloud.offer = null;
+    return;
+  }
+  apply(status);
+}
+
 /**
  * 앱을 열 때 한 번 부른다. 플레이 게임즈가 저절로 로그인한 뒤 계정과 맞춘다.
  * options.bridge와 options.reopen은 시험에서 앱 다리와 다시 열기를 바꿔 끼울 때 쓴다.
  */
 export async function startCloud(onChange, options = {}) {
-  Object.assign(cloud, { ready: false, mode: "", signedIn: false, name: "", id: "", synced: false, busy: false, offer: null, note: "", error: null });
+  Object.assign(cloud, { ready: false, mode: "", signedIn: false, name: "", id: "", synced: false, busy: false, offer: null, pending: null, note: "", error: null });
   redraw = onChange;
   bridge = options.bridge === undefined ? shell : options.bridge;
   if (options.reopen) reopen = options.reopen;
@@ -177,15 +194,15 @@ export async function startCloud(onChange, options = {}) {
     const status = await api().status();
     if (!status.configured) return;
     cloud.ready = true;
-    apply(status);
+    arrive(status);
   } catch {
     return;
   }
   redraw();
   // 구글 계정으로 하기로 했는데 저절로 로그인되지 않았으면 한 번 로그인 창을 띄운다
-  if (cloud.mode === "google" && !cloud.signedIn) {
+  if (cloud.mode === "google" && !cloud.signedIn && !cloud.pending) {
     try {
-      apply(await api().signIn());
+      arrive(await api().signIn());
     } catch {
       // 로그인하지 못하면 설정에 로그인 단추가 남는다
     }
@@ -197,14 +214,13 @@ export async function startCloud(onChange, options = {}) {
   if (options.timer !== false) setInterval(() => { (cloud.synced ? saveToCloud() : sync()).catch(() => {}); }, AUTO_SAVE_MS);
 }
 
-/** 앱이 앞으로 돌아왔을 때. 그사이 로그인되었거나 인터넷이 돌아왔을 수 있다 */
+/** 앱이 앞으로 돌아왔을 때. 그사이 로그인되었거나, 기기 설정에서 계정을 바꿨거나, 인터넷이 돌아왔을 수 있다 */
 async function refresh() {
-  if (cloud.mode !== "google") return;
-  if (!cloud.signedIn) {
-    apply(await api().status());
-    if (!cloud.signedIn) return;
-    redraw();
-  }
+  if (cloud.mode !== "google" || cloud.pending) return;
+  const before = `${cloud.signedIn}:${cloud.id}:${cloud.name}`;
+  arrive(await api().status());
+  if (cloud.pending || `${cloud.signedIn}:${cloud.id}:${cloud.name}` !== before) redraw();
+  if (!cloud.signedIn) return;
   // 그사이 다른 기기에서 남겼을 수 있어 맞춘 뒤에도 다시 살핀다
   await sync(true);
 }
@@ -218,18 +234,62 @@ async function sync(recheck = false) {
   await saveToCloud();
 }
 
-/** 로그인(처음 묻는 창의 구글 계정으로 시작과 설정의 로그인). 플레이 게임즈의 로그인 창을 띄운다. 로그인하지 못하면 false */
-export async function signInCloud() {
+/**
+ * 로그인 단추(처음 묻는 창의 구글 계정으로 시작과 설정의 로그인). 플레이 게임즈의 로그인 창을 띄운다. 로그인하지 못하면 false.
+ * 플레이 게임즈는 기기에 연결된 계정으로 묻지 않고 로그인하므로, 이 기기가 맞춰 온 그 계정이 아니면 바로 쓰지 않고
+ * 그 계정으로 할지 물을 것으로 둔다(cloud.pending). 화면은 묻는 창을 띄우고 confirmAccount나 cancelAccount를 부른다
+ */
+export async function askAccount() {
   if (!api()) return false;
-  apply(await api().signIn());
-  if (!cloud.signedIn) {
+  cloud.pending = null;
+  const status = await api().signIn();
+  if (!status?.signedIn) {
+    apply(status || {});
     redraw();
     return false;
   }
+  const { mode, who } = readStamp();
+  const id = String(status.id || "");
+  // 구글 계정으로 하던 중에 로그인이 풀려 같은 계정으로 다시 로그인했으면 묻지 않고 이어 간다
+  if (mode === "google" && id && id === who) return adopt(status);
+  cloud.pending = { ...status, changed: !!(who && id && id !== who) };
+  cloud.error = null;
+  redraw();
+  return true;
+}
+
+/** 묻는 창에서 그 계정으로 하기로 했을 때. 창을 먼저 닫는 화면은 닫기 전에 받아 둔 계정을 넘긴다 */
+export async function confirmAccount(status = cloud.pending) {
+  if (!status) return false;
+  return adopt(status);
+}
+
+/** 묻는 창에서 그만두었을 때. 계정을 쓰지 않는다. 구글 계정으로 하던 기기면 로그아웃한다(다음에 열 때 그 계정으로 저절로 로그인하지 않게) */
+export function cancelAccount() {
+  if (!cloud.pending) return;
+  cloud.pending = null;
+  if (cloud.mode === "google") {
+    writeStamp({ mode: "guest" });
+    cloud.synced = false;
+    cloud.offer = null;
+    lastText = null;
+  }
+  redraw();
+}
+
+async function adopt(status) {
+  cloud.pending = null;
+  apply(status);
   writeStamp({ mode: "google" });
   redraw();
   await sync();
   return true;
+}
+
+/** 묻지 않고 바로 로그인한다(시험과 예전 부름). 묻는 창을 띄울 수 없는 곳에서만 쓴다 */
+export async function signInCloud() {
+  if (!(await askAccount())) return false;
+  return cloud.pending ? confirmAccount() : true;
 }
 
 /** 처음 묻는 창에서 로그인 없이 시작 */
@@ -244,6 +304,7 @@ export async function signOutCloud() {
   writeStamp({ mode: "guest" });
   cloud.synced = false;
   cloud.offer = null;
+  cloud.pending = null;
   lastText = null;
   redraw();
   return true;
